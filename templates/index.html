@@ -18,13 +18,54 @@
 
     <main>
       <!-- One section per screen. app.js shows one and hides the others. -->
-      <section id="today" class="screen">
+      <!-- Setup: shown once, before the app knows anything about you -->
+      <section id="setup" class="screen" hidden>
+        <h2>Let's make this yours</h2>
+        <p class="hint">Four quick taps. You can change these later.</p>
+
+        <form id="setupForm">
+          <fieldset>
+            <legend>How much time do you have?</legend>
+            <label><input type="radio" name="minutes" value="5"><span>5 min</span></label>
+            <label><input type="radio" name="minutes" value="10" checked><span>10 min</span></label>
+            <label><input type="radio" name="minutes" value="20"><span>20 min</span></label>
+          </fieldset>
+
+          <fieldset>
+            <legend>How active are you these days?</legend>
+            <label><input type="radio" name="level" value="Just starting" checked><span>Just starting</span></label>
+            <label><input type="radio" name="level" value="Getting back into it"><span>Getting back into it</span></label>
+            <label><input type="radio" name="level" value="Already active"><span>Already active</span></label>
+          </fieldset>
+
+          <fieldset>
+            <legend>What will you use?</legend>
+            <label><input type="radio" name="equipment" value="At home, no equipment" checked><span>Home, no equipment</span></label>
+            <label><input type="radio" name="equipment" value="At home, with dumbbells"><span>Home, with dumbbells</span></label>
+            <label><input type="radio" name="equipment" value="At the gym"><span>Gym</span></label>
+          </fieldset>
+
+          <fieldset>
+            <legend>Does anything hurt?</legend>
+            <label><input type="radio" name="pain" value="Nothing" checked><span>Nothing</span></label>
+            <label><input type="radio" name="pain" value="Knees"><span>Knees</span></label>
+            <label><input type="radio" name="pain" value="Back"><span>Back</span></label>
+            <label><input type="radio" name="pain" value="Shoulders"><span>Shoulders</span></label>
+          </fieldset>
+
+          <p class="hint">If you have an injury or a health condition, ask a doctor before you start.</p>
+          <button type="submit" class="main-button">Save my answers</button>
+        </form>
+      </section>
+
+      <section id="today" class="screen" hidden>
         <h2>Today</h2>
         <div class="card">
-          <h3>Just 10 minutes today</h3>
-          <p>At home, no equipment, any time you like.</p>
+          <h3 id="workoutTitle">Just 10 minutes today</h3>
+          <p id="workoutInfo">At home, no equipment, any time you like.</p>
           <button id="doneButton" class="main-button">Mark today done</button>
         </div>
+        <button id="changeAnswers" class="link-button">Change my answers</button>
       </section>
 
       <section id="squad" class="screen" hidden>
@@ -52,7 +93,7 @@
       </section>
     </main>
 
-    <nav>
+    <nav id="tabs" hidden>
       <button data-screen="today" class="active">Today</button>
       <button data-screen="squad">Squad</button>
       <button data-screen="prizes">Prizes</button>

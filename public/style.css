@@ -72,6 +72,46 @@ nav button {
 }
 nav button.active { color: var(--main); font-weight: 700; box-shadow: inset 0 3px 0 var(--main); }
 
+/* ---------- Setup questions ---------- */
+.hint { color: var(--muted); font-size: 14px; }
+
+fieldset {
+  position: relative;
+  border: 0;
+  padding: 0;
+  margin: 20px 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+legend { font-weight: 600; margin-bottom: 8px; padding: 0; }
+
+/* The real radio button is invisible. We style the text next to it instead. */
+fieldset input { position: absolute; opacity: 0; }
+fieldset span {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 14px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--card);
+  cursor: pointer;
+}
+/* "+" means: the span right after a radio that is checked */
+fieldset input:checked + span { background: var(--main); border-color: var(--main); color: white; }
+fieldset input:focus-visible + span { outline: 3px solid #f0a500; outline-offset: 2px; }
+
+.link-button {
+  width: 100%;
+  min-height: 44px;
+  margin-top: 8px;
+  border: 0;
+  background: none;
+  color: var(--main);
+  text-decoration: underline;
+}
+
 /* Laptop: wider than 600px, so draw the app as a phone in the middle */
 @media (min-width: 600px) {
   body { min-height: 100dvh; display: grid; place-items: center; }
