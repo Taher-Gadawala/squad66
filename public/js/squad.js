@@ -242,10 +242,9 @@ export function drawPrizes() {
             ${tickets >= p.cost
               ? `<button class="button compact" data-claim="${i}" aria-label="Claim ${safe(p.name)}">Claim</button>`
               : `<span class="to-go"><b>${p.cost - tickets}</b> more</span>`}
-          </li>`).join("")}</ul>
-        ${view.demo ? "" : `<button class="text-button" id="editPrizes">Change the prizes</button>`}`
+          </li>`).join("")}</ul>`
       : `<div class="glass card"><h2>Your friends run this counter</h2>
-          <p class="soft">Together you choose the prizes, like chai or picking the playlist. Join a squad to spend your tickets.</p>
+          <p class="soft">Swap tickets for things like a free chai or picking the playlist. Join a squad, so a friend can give you the prize.</p>
           <button class="button" data-go="squad">Find your squad</button></div>`}`;
 }
 
@@ -294,31 +293,6 @@ function claimPrize(prize) {
     burst(byId("prizes").querySelector(".ticket"));
     toast("Claimed. Now it's waiting for your squad.");
   }));
-}
-
-function editPrizes() {
-  const rows = [0, 1, 2].map((i) => {
-    const prize = view.prizes[i] || { name: "", cost: 50 };
-    return `<div class="prize-row">
-      <label>Prize ${i + 1}<input name="name" maxlength="40" value="${safe(prize.name)}"></label>
-      <label>Tickets<input name="cost" type="number" min="10" max="990" step="5" inputmode="numeric" value="${prize.cost}"></label>
-    </div>`;
-  }).join("");
-  const sheet = openSheet("Change the prizes", `<form>${rows}<button class="button">Save prizes</button></form>`);
-  const form = sheet.querySelector("form");
-  form.addEventListener("submit", (event) => {
-    event.preventDefault();
-    const names = new FormData(form).getAll("name");
-    const costs = new FormData(form).getAll("cost");
-    // An empty name means "remove this prize"
-    const prizes = names.map((name, i) => ({ name, cost: costs[i] })).filter((p) => p.name.trim());
-    busy(form.querySelector(".button"), async () => {
-      view = await send("prizes", { prizes });
-      closeSheet();
-      changed();
-      toast("Prizes saved for everyone.");
-    });
-  });
 }
 
 // Little tickets that fly out of something
@@ -488,7 +462,6 @@ byId("prizes").addEventListener("click", (event) => {
   if (!button) return;
   if (button.dataset.claim) claimPrize(view.prizes[button.dataset.claim]);
   if (button.dataset.given) markGiven(button);
-  if (button.id === "editPrizes") editPrizes();
   if (button.dataset.go) showScreen(button.dataset.go);
 });
 

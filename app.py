@@ -97,11 +97,6 @@ def given(code):
     return jsonify(squad.given(code, secret(), sent()))
 
 
-@app.route("/api/squads/<code>/prizes", methods=["POST"])
-def prizes(code):
-    return jsonify(squad.set_prizes(code, secret(), sent()))
-
-
 @app.route("/api/squads/<code>/leave", methods=["POST"])
 def leave(code):
     return jsonify(squad.leave(code, secret()))

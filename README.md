@@ -9,7 +9,7 @@ You get a short workout for today, your friends train whenever it suits them, an
 
 - **Today:** four quick questions, then a 5, 10 or 20 minute workout with a full screen timer. You can also log a walk, a run or a game.
 - **Squad:** start a squad and share a join link. A tank fills up as people train, and friends can cheer each other in the feed.
-- **Prizes:** each day you train earns 10 tickets, plus 5 when the day counts for your squad. The squad chooses its own prizes.
+- **Prizes:** each day you train earns 10 tickets, plus 5 when the day counts for your squad. Swap them for a prize, and a friend gives it to you in real life and taps "Given".
 - **Progress:** one drop for each of 66 days, and your minutes for the last 7 days.
 - **Demo squad:** made-up friends, so anyone can try the squad features alone.
 

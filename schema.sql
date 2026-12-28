@@ -3,7 +3,7 @@
 create table squads (
   code text primary key,                 -- the code in the join link, like K7MPQ2
   name text not null,
-  prizes jsonb not null,                 -- a list like [{"name": "Chai", "cost": 60}]
+  prizes jsonb not null,                 -- a copy of PRIZES from squad.py when the squad started
   created_at timestamptz not null default now()
 );
 

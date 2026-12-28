@@ -15,7 +15,10 @@ SQUAD_BONUS = 5          # extra, for everyone who trained on a day that counted
 MAX_MEMBERS = 8
 GOAL_DAYS = 66
 
-DEFAULT_PRIZES = [
+# The same prizes for every squad. Nobody can change a price from the app.
+# The first one costs exactly what you earn on a day that counts, so day 1 already pays off.
+PRIZES = [
+    {"name": "Voice note from the squad", "cost": 15},
     {"name": "Pick the playlist", "cost": 30},
     {"name": "Free chai", "cost": 60},
     {"name": "Choose the weekend plan", "cost": 120},
@@ -97,7 +100,7 @@ def build_view(squad, members, activities, cheers, me_id, today):
     ]
 
     return {
-        "code": squad["code"], "name": squad["name"], "prizes": squad["prizes"],
+        "code": squad["code"], "name": squad["name"], "prizes": PRIZES,
         "members": people, "feed": feed, "claims": claims,
         "streak": squad_streak(today, members, trained_on),
         "trainedToday": len(trained_on.get(today.isoformat(), set())),
@@ -131,7 +134,7 @@ def demo_view(name, done, start_tickets, today):
         activities.append({"id": 100, "member_id": 1, "kind": "workout", "title": "Home workout",
                            "minutes": 10, "cost": 0, "day": back(0), "created_at": back(0) + "T23"})
     cheers = [{"activity_id": 0, "member_id": 3}, {"activity_id": 0, "member_id": 4}, {"activity_id": 1, "member_id": 2}]
-    view = build_view({"code": "DEMO", "name": "Demo squad", "prizes": DEFAULT_PRIZES},
+    view = build_view({"code": "DEMO", "name": "Demo squad", "prizes": PRIZES},
                       members, activities, cheers, 1, today)
     view["demo"] = True
     return view
@@ -165,13 +168,6 @@ def clean_day(value):
     if abs((day - datetime.now(timezone.utc).date()).days) > 1:
         raise SquadError("Check the date on your phone.")
     return day
-
-
-def clean_prizes(value):
-    if not isinstance(value, list) or not 1 <= len(value) <= 5 or not all(isinstance(p, dict) for p in value):
-        raise SquadError("Add between 1 and 5 prizes.")
-    return [{"name": clean_text(p.get("name"), 40, "a name for every prize"),
-             "cost": clean_number(p.get("cost"), 10, 990)} for p in value]
 
 
 # ---------- Database ----------
@@ -226,7 +222,9 @@ def create(data):
     my_name = clean_text(data.get("name"), 16, "your name")
     d = db()
     code = "".join(secrets.choice(CODE_LETTERS) for _ in range(6))
-    d.table("squads").insert({"code": code, "name": squad_name, "prizes": DEFAULT_PRIZES}).execute()
+    # The table has a prizes column from the first version, so we still fill it in.
+    # The app never reads it. It always uses PRIZES from this file.
+    d.table("squads").insert({"code": code, "name": squad_name, "prizes": PRIZES}).execute()
     me = add_member(d, code, my_name, data.get("tickets"), day)
     return {"secret": me["secret"], "view": load_view(d, code, me["id"], day)}
 
@@ -302,9 +300,9 @@ def claim(code, secret, data):
     d = db()
     me = find_me(d, code, secret)
     now = load_view(d, code, me["id"], day)
-    prize = next((p for p in now["prizes"] if p["name"] == data.get("prize")), None)
+    prize = next((p for p in PRIZES if p["name"] == data.get("prize")), None)
     if not prize:
-        raise SquadError("That prize has changed. Pick again.")
+        raise SquadError("That prize isn't on the counter. Refresh and pick again.")
     if len(now["members"]) < 2:
         raise SquadError("Invite a friend first, so someone can give you the prize.")
     mine = next(m for m in now["members"] if m["you"])
@@ -331,15 +329,6 @@ def given(code, secret, data):
     # If two friends tap at once, the first name stays
     if not found[0].get("given_by"):
         d.table("activities").update({"given_by": me["name"]}).eq("id", activity_id).execute()
-    return load_view(d, code, me["id"], day)
-
-
-def set_prizes(code, secret, data):
-    day = clean_day(data.get("day"))
-    prizes = clean_prizes(data.get("prizes"))
-    d = db()
-    me = find_me(d, code, secret)
-    d.table("squads").update({"prizes": prizes}).eq("code", me["squad_code"]).execute()
     return load_view(d, code, me["id"], day)
 
 

@@ -82,6 +82,10 @@ class SquadTests(unittest.TestCase):
         self.assertIsNone(waiting["claims"][0]["givenBy"])
         self.assertEqual(done["claims"][0]["givenBy"], "P2")
 
+    def test_everyone_sees_the_same_fixed_prices(self):
+        view = squad.build_view({"code": "A", "name": "S", "prizes": [{"name": "Free chai", "cost": 1}]}, [member(1)], [], [], 1, TODAY)
+        self.assertEqual(view["prizes"], squad.PRIZES)
+
 
 if __name__ == "__main__":
     unittest.main()
