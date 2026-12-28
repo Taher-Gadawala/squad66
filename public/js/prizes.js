@@ -15,19 +15,44 @@ export async function loadPrizes() {
   }
 }
 
-// Switch on the prizes this person is using. style.css does the rest.
+// Switch on the look and ticket colour. style.css does the rest.
 export function applyInUse() {
   const { paper, look } = store.getInUse();
-  const phone = document.querySelector(".phone");
+  const phone = document.querySelector("body > .phone");
   phone.dataset.paper = paper || "";
-  phone.dataset.look = look || "";
+  phone.dataset.look = look;
+  // The bar at the very top of the phone matches too
+  const top = { "look-water": "#0b434b", "look-light": "#ecf9f7", "look-arcade": "#2b41d8", "look-secret": "#0b0c15" };
+  document.querySelector("meta[name=theme-color]").content = top[look];
+}
+
+// The look picker. Three are free, and the secret one stays hidden until it is unlocked.
+export function chooseLook() {
+  const { look } = store.getInUse();
+  const names = { "look-water": "Water", "look-light": "Light", "look-arcade": "Arcade", "look-secret": "Hologram" };
+  const secretOpen = store.owns("look-secret");
+  const choices = Object.entries(names).map(([id, name]) => {
+    const locked = id === "look-secret" && !secretOpen;
+    return `<button data-look-id="${id}" aria-pressed="${look === id}">
+      <span class="phone" data-look="${locked ? "" : id}">${locked ? `<b class="hidden-look">?</b>` : "<i></i>"}</span>
+      ${locked ? "Secret, 100 tickets" : name}</button>`;
+  }).join("");
+  const sheet = openSheet("Choose your look", `<div class="looks">${choices}</div>`);
+  sheet.querySelector(".looks").addEventListener("click", (event) => {
+    const id = event.target.closest("button")?.dataset.lookId;
+    if (!id) return;
+    closeSheet();
+    if (id === "look-secret" && !secretOpen) return showScreen("prizes");
+    if (id !== look) store.toggleInUse(id);
+    changed();
+  });
 }
 
 // A small picture of each prize
 function picture(id) {
   if (id.startsWith("stamp")) return `<i class="pic"><svg class="stamp"><use href="#${id}"/></svg></i>`;
   if (id === "paper-mint") return `<i class="pic"><i class="tiny-ticket mint"></i><i class="tiny-ticket mint"></i></i>`;
-  if (id === "look-night") return `<i class="pic night"><i class="tiny-ticket"></i></i>`;
+  if (id === "look-secret") return `<i class="pic secret">?</i>`;
   return `<i class="pic">${icon(id)}</i>`;
 }
 
@@ -45,7 +70,7 @@ function prizeRow(prize) {
   }
   return `
     <li>${picture(prize.id)}
-      <div><h3>${safe(prize.name)}</h3><p class="small">${safe(prize.about)}</p>
+      <div><h3>${mine && prize.id === "look-secret" ? "Hologram look" : safe(prize.name)}</h3><p class="small">${safe(prize.about)}</p>
         <p class="small cost">${mine ? "Yours" : `${prize.cost} tickets`}</p></div>
       ${action}
     </li>`;
@@ -118,7 +143,7 @@ async function buy(prize) {
   closeSheet();
   if (prize.kind === "app") {
     store.toggleInUse(prize.id); // use it straight away
-    toast(prize.id.startsWith("stamp") ? "Unlocked. See it on your Progress page." : "Unlocked. Look around.");
+    toast(prize.id === "look-secret" ? "You found it: Hologram." : prize.id.startsWith("stamp") ? "Unlocked. See it on your Progress page." : "Unlocked. Look around.");
   } else {
     toast(prize.kind === "saver" ? "Streak saved." : "Done. Now it's waiting for your squad.");
   }

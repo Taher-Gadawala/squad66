@@ -104,13 +104,22 @@ export function soloTickets() {
   return Math.max(0, getWorkouts().length * 10 - spent);
 }
 
-// Which prizes are switched on: { stamp: "stamp-star", paper: "paper-mint", look: "look-night" }
+// ---------- How the app looks ----------
+// Water, light and arcade are free. The secret look has to be unlocked.
+export const FREE_LOOKS = ["look-water", "look-light", "look-arcade"];
+
+// What is switched on: { look: "look-water", stamp: "stamp-star", paper: "paper-mint" }
 export function getInUse() {
-  const inUse = read("inUse", {});
-  // Demo prizes stop working when you leave the demo
-  return Object.fromEntries(Object.entries(inUse).filter(([, id]) => owns(id)));
+  const saved = read("inUse", {});
+  const allowed = (id) => id && (FREE_LOOKS.includes(id) || owns(id)); // demo prizes stop when you leave the demo
+  return {
+    look: allowed(saved.look) ? saved.look : "look-water",
+    stamp: allowed(saved.stamp) ? saved.stamp : null,
+    paper: allowed(saved.paper) ? saved.paper : null,
+  };
 }
 
+// Switch something on. If it was already on, go back to normal.
 export function toggleInUse(id) {
   const kind = id.split("-")[0]; // "stamp-star" belongs to "stamp"
   const inUse = getInUse();

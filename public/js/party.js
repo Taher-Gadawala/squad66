@@ -19,6 +19,7 @@ export async function finishWorkout(title, minutes, focus) {
     : { text: "Spend your tickets", go: () => close("prizes") };
 
   party.innerHTML = `
+    <div class="liquid"></div>
     <p class="ticket count" aria-label="Your tickets"><b id="partyCount">${before}</b></p>
     <div class="printer"><i class="slot"></i><div class="strip"></div></div>
     <div class="party-text">
@@ -28,6 +29,8 @@ export async function finishWorkout(title, minutes, focus) {
       <button class="text-button" id="partyClose">Back to Today</button>
     </div>`;
   party.hidden = false;
+  party.style.setProperty("--fill", 0);
+  setTimeout(() => party.style.setProperty("--fill", 0.42), 60);
   byId("app").inert = true;
   party.querySelector("h1").focus({ preventScroll: true });
   byId("partyMain").addEventListener("click", () => main.go());

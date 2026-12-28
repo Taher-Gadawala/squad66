@@ -14,7 +14,8 @@ You get a short home workout with a moving picture for every exercise. Finish it
   - *I have no one to do it with:* the invite comes right after the first workout
 - **Guided workout:** one exercise at a time with an animation, three steps, an easier version, a timer, Back, Pause and Next. You choose your own rest time. Leave at any point and continue later that day.
 - **Tickets:** 10 for each day you train, plus 5 when the day counts for your squad.
-- **Prizes:** new stamps, ticket colours, a night look and a streak saver unlock straight away. One prize, a chai, comes from a friend.
+- **Prizes:** new stamps, ticket colours, a streak saver and a secret look unlock straight away. One prize, a chai, comes from a friend.
+- **Looks:** Water, Light and Arcade are free. The fourth one is a secret until you win it.
 - **Squad:** share a join link. Everyone trains at any time of the day, and the day counts when at least half the squad shows up.
 - **Progress:** 66 ticket stubs that get stamped, and your minutes for the last 7 days.
 - **Demo squad:** made-up friends, so anyone can try the squad features alone.

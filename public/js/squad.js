@@ -104,6 +104,7 @@ function squadTickets(data) {
     const fresh = m.doneToday && before && !before.has(key(m));
     return `
       <li class="${m.doneToday ? "done" : ""} ${fresh ? "fresh" : ""}" style="--tilt:${(i * 23) % 19 - 9}deg">
+        <i class="liquid"></i>
         <b>${safe(m.you ? "You" : m.name)}</b>
         <span>${m.doneToday ? "Trained" : "Not yet"}</span>
         ${m.doneToday ? stamp(m.you ? store.getInUse() : null) : ""}

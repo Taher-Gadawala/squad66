@@ -127,6 +127,8 @@ function drawTime() {
   const part = Math.min(1, session.left / (seconds * 1000));
   byId("playerTime").textContent = Math.ceil(session.left / 1000);
   byId("playerBar").style.transform = `scaleX(${part})`;
+  // The water rises while you work and drains while you rest
+  player.style.setProperty("--fill", type === "work" ? 1 - part : type === "rest" ? part : 0);
   // One small bar at the top for each exercise
   const done = steps.slice(0, session.index).filter((s) => s.type === "work").length;
   [...byId("segments").children].forEach((bar, i) => {

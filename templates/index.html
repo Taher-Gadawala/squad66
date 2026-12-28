@@ -3,13 +3,13 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#2b41d8">
+  <meta name="theme-color" content="#0b434b">
   <meta name="description" content="Short home workouts you do with friends for 66 days. Earn tickets, win prizes.">
   <title>Squad66</title>
   <link rel="icon" href="/icon-192.png">
   <link rel="apple-touch-icon" href="/icon-192.png">
   <link rel="manifest" href="/manifest.json">
-  <link rel="preload" href="/fonts/bowlby.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="/fonts/gabarito.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="/style.css">
 </head>
 <body>
@@ -25,6 +25,7 @@
     <symbol id="i-play" viewBox="0 0 24 24"><path d="M8 5.5v13l10.5-6.5z"/></symbol>
     <symbol id="i-back" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></symbol>
     <symbol id="i-next" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></symbol>
+    <symbol id="i-look" viewBox="0 0 24 24"><path d="M12 3a9 9 0 1 0 0 18c1.5 0 2-1 1.5-2.200-.6-1.5.4-2.800 2-2.800H18a3 3 0 0 0 3-3c0-5.5-4-10-9-10z"/><path d="M7.5 12h.01M10 7.5h.01M15 7.5h.01"/></symbol>
     <symbol id="i-chai" viewBox="0 0 24 24"><path d="M5 9h11v6a5 5 0 0 1-5 5h-1a5 5 0 0 1-5-5zM16 10.5h1.5a2.5 2.5 0 0 1 0 5H16M8.5 3.5c-1 1 1 2 0 3M12.5 3.5c-1 1 1 2 0 3"/></symbol>
     <symbol id="i-saver" viewBox="0 0 24 24"><path d="M12 3l7 3v5c0 5-3 8-7 10-4-2-7-5-7-10V6z"/><path d="M9 12l2 2 4-4.5"/></symbol>
     <symbol id="stamp-basic" viewBox="0 0 48 48"><circle cx="24" cy="24" r="20" stroke-width="4"/><path d="M14.5 24.5l7 7 12.5-14" stroke-width="5.5"/></symbol>
@@ -33,7 +34,7 @@
   </svg>
 
   <!-- .phone is the whole app. On a laptop it is drawn as a phone screen.
-       data-paper and data-look change when someone uses a prize. -->
+       data-look and data-paper choose the colours in style.css. -->
   <div class="phone">
     <div id="app">
       <main>
@@ -100,6 +101,7 @@
 
     <!-- The guided workout: one exercise at a time -->
     <section id="player" class="cover" aria-label="Workout" hidden>
+      <div class="liquid"></div>
       <div class="player-top">
         <div id="segments" aria-hidden="true"></div>
         <button id="playerClose" class="round" aria-label="Leave. Your place is saved."><svg><use href="#i-close"/></svg></button>

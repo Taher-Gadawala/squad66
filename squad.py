@@ -25,7 +25,7 @@ PRIZES = [
     {"id": "saver", "kind": "saver", "name": "Streak saver", "cost": 45, "about": "Squad missed yesterday? This keeps your streak."},
     {"id": "stamp-bolt", "kind": "app", "name": "Lightning stamp", "cost": 60, "about": "The loudest stamp for your 66 days."},
     {"id": "chai", "kind": "friend", "name": "Chai from a friend", "cost": 75, "about": "A friend buys you one, then taps Given."},
-    {"id": "look-night", "kind": "app", "name": "Night arcade", "cost": 100, "about": "A dark look for the whole app."},
+    {"id": "look-secret", "kind": "app", "name": "Secret look", "cost": 100, "about": "Nobody sees it until they unlock it."},
 ]
 APP_NAME = "Squad66"  # saved as the giver when the app itself gives the prize
 

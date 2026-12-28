@@ -3,10 +3,10 @@ import * as store from "./store.js";
 import { stillFigure } from "./figures.js";
 import { finishWorkout } from "./party.js";
 import { countMinutes, newSession, sessionPlace, startPlayer } from "./player.js";
-import { applyInUse, drawPrizes, loadPrizes } from "./prizes.js";
+import { applyInUse, chooseLook, drawPrizes, loadPrizes } from "./prizes.js";
 import { drawProgress, stampNewest } from "./progress.js";
 import { drawSquad, getView, loadSquad, myTickets, openInvite, squadMessage } from "./squad.js";
-import { api, byId, closeSheet, openSheet, plural, safe, showScreen } from "./ui.js";
+import { api, byId, closeSheet, icon, openSheet, plural, safe, showScreen } from "./ui.js";
 
 const setupForm = byId("setupForm");
 let loadingPlan = false;
@@ -151,6 +151,7 @@ function drawToday() {
   byId("today").innerHTML = `
     <div class="title-row">
       <h1>${done ? `Day ${count} done` : `Day ${count + 1}`}</h1>
+      <button class="round" id="chooseLook" aria-label="Choose your look">${icon("look")}</button>
       <button class="ticket mini" data-go="prizes" aria-label="${plural(myTickets(), "ticket")}. Open the prize counter"><b>${myTickets()}</b></button>
     </div>
     ${view ? `
@@ -174,6 +175,7 @@ const actions = {
   continue: () => startPlayer(store.getSession(), finishWorkout),
   newPlan: () => { store.saveSession(null); loadPlan(); },
   changeAnswers,
+  chooseLook,
   logOther,
 };
 
