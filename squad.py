@@ -16,8 +16,8 @@ MAX_MEMBERS = 8
 GOAL_DAYS = 66
 
 DEFAULT_PRIZES = [
-    {"name": "Pick the workout playlist", "cost": 30},
-    {"name": "Squad buys you chai", "cost": 60},
+    {"name": "Pick the playlist", "cost": 30},
+    {"name": "Free chai", "cost": 60},
     {"name": "Choose the weekend plan", "cost": 120},
 ]
 
@@ -86,12 +86,19 @@ def build_view(squad, members, activities, cheers, me_id, today):
         feed.append({
             "id": a["id"], "name": names[a["member_id"]], "you": a["member_id"] == me_id,
             "kind": a["kind"], "title": a["title"], "minutes": a["minutes"], "day": a["day"],
-            "cheers": len(fans), "cheered": me_id in fans,
+            "cheers": len(fans), "cheered": me_id in fans, "givenBy": a.get("given_by"),
         })
+
+    # Every claimed prize, newest first. givenBy is empty while the squad still owes it.
+    claims = [
+        {"id": a["id"], "name": names[a["member_id"]], "you": a["member_id"] == me_id,
+         "title": a["title"], "cost": a["cost"], "day": a["day"], "givenBy": a.get("given_by")}
+        for a in sorted(activities, key=lambda a: a["created_at"], reverse=True) if a["kind"] == "prize"
+    ]
 
     return {
         "code": squad["code"], "name": squad["name"], "prizes": squad["prizes"],
-        "members": people, "feed": feed,
+        "members": people, "feed": feed, "claims": claims,
         "streak": squad_streak(today, members, trained_on),
         "trainedToday": len(trained_on.get(today.isoformat(), set())),
         "needed": people_needed(len(members)),
@@ -106,7 +113,7 @@ def demo_view(name, done, start_tickets, today):
     members = [
         {"id": 1, "name": name, "start_tickets": start_tickets, "joined_day": back(0)},
         {"id": 2, "name": "Aisha", "start_tickets": 0, "joined_day": back(9)},
-        {"id": 3, "name": "Rohan", "start_tickets": 0, "joined_day": back(9)},
+        {"id": 3, "name": "Rohan", "start_tickets": 30, "joined_day": back(9)},
         {"id": 4, "name": "Meera", "start_tickets": 0, "joined_day": back(9)},
     ]
     log = [(2, 0, "Morning yoga", 20), (3, 1, "Evening run", 25), (4, 1, "Home workout", 10),
@@ -117,6 +124,9 @@ def demo_view(name, done, start_tickets, today):
          "day": back(ago), "created_at": back(ago) + f"T{20 - i:02}"}
         for i, (who, ago, title, minutes) in enumerate(log)
     ]
+    # Rohan is waiting for a prize, so visitors can try the "Given" button
+    activities.append({"id": 50, "member_id": 3, "kind": "prize", "title": "Pick the playlist",
+                       "minutes": 0, "cost": 30, "day": back(1), "created_at": back(1) + "T22"})
     if done:
         activities.append({"id": 100, "member_id": 1, "kind": "workout", "title": "Home workout",
                            "minutes": 10, "cost": 0, "day": back(0), "created_at": back(0) + "T23"})
@@ -295,6 +305,8 @@ def claim(code, secret, data):
     prize = next((p for p in now["prizes"] if p["name"] == data.get("prize")), None)
     if not prize:
         raise SquadError("That prize has changed. Pick again.")
+    if len(now["members"]) < 2:
+        raise SquadError("Invite a friend first, so someone can give you the prize.")
     mine = next(m for m in now["members"] if m["you"])
     if mine["tickets"] < prize["cost"]:
         raise SquadError(f"You need {prize['cost'] - mine['tickets']} more tickets for that.")
@@ -302,6 +314,23 @@ def claim(code, secret, data):
         "squad_code": me["squad_code"], "member_id": me["id"], "kind": "prize",
         "title": prize["name"], "cost": prize["cost"], "day": day.isoformat(),
     }).execute()
+    return load_view(d, code, me["id"], day)
+
+
+def given(code, secret, data):
+    """A friend says they gave the prize. You cannot do this for your own prize."""
+    day = clean_day(data.get("day"))
+    d = db()
+    me = find_me(d, code, secret)
+    activity_id = clean_number(data.get("activityId"), 0, 10**12)
+    found = d.table("activities").select("*").eq("id", activity_id).eq("squad_code", me["squad_code"]).eq("kind", "prize").execute().data
+    if not found:
+        raise SquadError("That prize is gone.", 404)
+    if found[0]["member_id"] == me["id"]:
+        raise SquadError("A friend has to tap this, not you.", 403)
+    # If two friends tap at once, the first name stays
+    if not found[0].get("given_by"):
+        d.table("activities").update({"given_by": me["name"]}).eq("id", activity_id).execute()
     return load_view(d, code, me["id"], day)
 
 

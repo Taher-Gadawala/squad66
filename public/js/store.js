@@ -72,6 +72,7 @@ export const clearPlan = () => write("plan", null);
 export const getRecent = () => read("recent", []);
 
 // ---------- Squad ----------
-// { code, secret } for a real squad, or { demo: true, claims: [] } for the demo
+// { code, secret } for a real squad.
+// { demo: true, claims: [], cheers: [], given: [] } for the demo, so a refresh keeps what you tapped.
 export const getSquad = () => read("squad", null);
 export const saveSquad = (squad) => write("squad", squad);

@@ -218,7 +218,7 @@ async function followJoinLink() {
 
 document.addEventListener("changed", drawAll);
 document.addEventListener("screen", (event) => {
-  if (event.detail === "squad") loadSquad();
+  if (event.detail === "squad" || event.detail === "prizes") loadSquad();
 });
 document.querySelectorAll("#tabs button").forEach((button) => {
   button.addEventListener("click", () => showScreen(button.dataset.screen));

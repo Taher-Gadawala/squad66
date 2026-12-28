@@ -74,6 +74,14 @@ class SquadTests(unittest.TestCase):
         view = squad.build_view({"code": "A", "name": "S", "prizes": []}, [member(1)], rows, [], 1, TODAY)
         self.assertEqual(view["members"][0]["tickets"], 10 + 5 - 10)
 
+    def test_a_claimed_prize_waits_until_a_friend_gives_it(self):
+        row = {"id": 1, "member_id": 1, "kind": "prize", "title": "Chai", "minutes": 0, "cost": 10, "day": "2026-12-28", "created_at": "1"}
+        info = {"code": "A", "name": "S", "prizes": []}
+        waiting = squad.build_view(info, [member(1), member(2)], [dict(row, given_by=None)], [], 1, TODAY)
+        done = squad.build_view(info, [member(1), member(2)], [dict(row, given_by="P2")], [], 1, TODAY)
+        self.assertIsNone(waiting["claims"][0]["givenBy"])
+        self.assertEqual(done["claims"][0]["givenBy"], "P2")
+
 
 if __name__ == "__main__":
     unittest.main()

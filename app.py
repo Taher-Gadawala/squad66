@@ -92,6 +92,11 @@ def claim(code):
     return jsonify(squad.claim(code, secret(), sent()))
 
 
+@app.route("/api/squads/<code>/given", methods=["POST"])
+def given(code):
+    return jsonify(squad.given(code, secret(), sent()))
+
+
 @app.route("/api/squads/<code>/prizes", methods=["POST"])
 def prizes(code):
     return jsonify(squad.set_prizes(code, secret(), sent()))

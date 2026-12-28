@@ -24,6 +24,7 @@ create table activities (
   title text not null,
   minutes int not null default 0,        -- only used by workouts
   cost int not null default 0,           -- only used by prizes
+  given_by text,                         -- only used by prizes: who gave it. Empty means still waiting
   day date not null,
   created_at timestamptz not null default now()
 );

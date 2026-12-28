@@ -3,6 +3,7 @@ import * as store from "./store.js";
 import { api, busy, byId, changed, closeSheet, currentScreen, icon, openSheet, plural, safe, showScreen, toast } from "./ui.js";
 
 const DEMO_TICKETS = 40; // so visitors can try the prize counter
+const DEMO_WAIT = 6000;  // in the demo, Aisha gives you the prize after 6 seconds
 let view = null;         // the latest squad data from the server
 let problem = "";        // why loading failed, if it did
 
@@ -40,12 +41,36 @@ async function loadDemo(squad) {
   const done = store.doneToday();
   const tickets = store.soloTickets() - (done ? 10 : 0) + DEMO_TICKETS;
   const data = await api(`/api/demo?day=${store.dayText()}&done=${done ? 1 : 0}&tickets=${tickets}`);
-  // Demo prizes and cheers only live on this phone
+  // What you tapped in the demo is saved on this phone, so we add it back here
+  for (const item of data.feed) {
+    if (squad.cheers?.includes(demoKey(item))) {
+      item.cheered = true;
+      item.cheers += 1;
+    }
+  }
+  for (const item of [...data.feed, ...data.claims]) {
+    if (squad.given?.includes(demoKey(item))) item.givenBy = "You";
+  }
   for (const claim of squad.claims) {
+    const givenBy = Date.now() - claim.at > DEMO_WAIT ? "Aisha" : null;
+    const item = { id: -claim.at, name: "You", you: true, kind: "prize", title: claim.name, cost: claim.cost, day: claim.day, cheers: 0, givenBy };
     data.members.find((m) => m.you).tickets -= claim.cost;
-    data.feed.unshift({ id: -1, name: "You", you: true, kind: "prize", title: claim.name, day: claim.day, cheers: 0 });
+    data.feed.unshift(item);
+    data.claims.unshift(item);
   }
   return data;
+}
+
+// The demo's dates move every day, so the day is part of the key
+const demoKey = (item) => `${item.day} ${item.id}`;
+
+// Add or remove one key in a saved demo list
+function demoToggle(list, item) {
+  const squad = store.getSquad();
+  const saved = squad[list] || [];
+  const key = demoKey(item);
+  squad[list] = saved.includes(key) ? saved.filter((k) => k !== key) : [...saved, key];
+  store.saveSquad(squad);
 }
 
 const todaysWorkout = () => store.getWorkouts().find((w) => w.day === store.dayText());
@@ -108,18 +133,51 @@ function dayLabel(day) {
 
 function feedItem(a) {
   const who = a.you ? "You" : safe(a.name);
-  const text = a.kind === "prize"
-    ? `<b>${who}</b> claimed a prize: ${safe(a.title)}`
-    : `<b>${who}</b> did ${safe(a.title)}`;
+  if (a.kind === "prize") {
+    return `
+      <li>
+        <span class="face prize">${icon("prizes")}</span>
+        <p><b>${who}</b> claimed: ${safe(a.title)}<span class="small soft">${claimStatus(a)}</span></p>
+        ${givenButton(a)}
+      </li>`;
+  }
+  const text = `<b>${who}</b> did ${safe(a.title)}`;
   const canCheer = !a.you;
   return `
     <li>
-      <span class="face ${a.kind}">${a.kind === "prize" ? icon("prizes") : safe(a.name[0].toUpperCase())}</span>
+      <span class="face">${safe(a.name[0].toUpperCase())}</span>
       <p>${text}<span class="small soft">${dayLabel(a.day)}${a.minutes ? `, ${a.minutes} min` : ""}</span></p>
       ${canCheer
         ? `<button class="cheer ${a.cheered ? "on" : ""}" data-cheer="${a.id}" aria-pressed="${!!a.cheered}" aria-label="Cheer ${safe(a.name)}">${icon("cheer")}<b>${a.cheers || ""}</b></button>`
         : a.cheers ? `<span class="cheer still" aria-label="${plural(a.cheers, "cheer")}">${icon("cheer")}<b>${a.cheers}</b></span>` : ""}
     </li>`;
+}
+
+// ---------- Claimed prizes ----------
+// A prize has two states: waiting for the squad, then given by a friend
+function claimStatus(claim) {
+  if (claim.givenBy) return `Given by ${safe(claim.givenBy === "You" ? "you" : claim.givenBy)}`;
+  return claim.you ? "Waiting for your squad" : `Give it to ${safe(claim.name)}, then tap Given`;
+}
+
+// Only friends see this button, never the person who claimed the prize
+const givenButton = (claim) => (claim.you || claim.givenBy)
+  ? ""
+  : `<button class="button compact quiet" data-given="${claim.id}" aria-label="I gave ${safe(claim.name)} this prize">Given</button>`;
+
+async function markGiven(button) {
+  const id = Number(button.dataset.given);
+  const claim = view.claims.find((c) => c.id === id);
+  await busy(button, async () => {
+    if (view.demo) {
+      demoToggle("given", claim);
+      view = await loadDemo(store.getSquad());
+    } else {
+      view = await send("given", { activityId: id });
+    }
+    changed();
+    toast(`Marked as given to ${claim.name}.`);
+  });
 }
 
 export function drawSquad() {
@@ -171,15 +229,19 @@ export function drawPrizes() {
   const prizes = view?.prizes || [];
   byId("prizes").innerHTML = `
     <h1>Prize counter</h1>
+    <p class="soft">Train to earn tickets, swap them for a prize, and a friend gives it to you in real life.</p>
     <div class="ticket"><b>${tickets}</b><span>${tickets === 1 ? "ticket" : "tickets"}</span></div>
     <p class="soft small">10 for each day you train. 5 more when the day counts for your squad.</p>
+    ${view ? claimsList() : ""}
     ${view
-      ? `<ul class="prize-list">${prizes.map((p, i) => `
+      ? `<h2>Pick a prize</h2><ul class="prize-list">${prizes.map((p, i) => `
           <li class="glass">
             <div><h2>${safe(p.name)}</h2>
-              <p class="small soft">${tickets >= p.cost ? `${p.cost} tickets` : `${p.cost - tickets} more to go`}</p>
+              <p class="small soft">Costs ${p.cost} tickets. Any friend in your squad gives it.</p>
               <i class="bar" style="--fill:${Math.min(1, tickets / p.cost)}"></i></div>
-            <button class="button compact" data-claim="${i}" ${tickets >= p.cost ? "" : "disabled"} aria-label="Claim ${safe(p.name)}">Claim</button>
+            ${tickets >= p.cost
+              ? `<button class="button compact" data-claim="${i}" aria-label="Claim ${safe(p.name)}">Claim</button>`
+              : `<span class="to-go"><b>${p.cost - tickets}</b> more</span>`}
           </li>`).join("")}</ul>
         ${view.demo ? "" : `<button class="text-button" id="editPrizes">Change the prizes</button>`}`
       : `<div class="glass card"><h2>Your friends run this counter</h2>
@@ -187,24 +249,50 @@ export function drawPrizes() {
           <button class="button" data-go="squad">Find your squad</button></div>`}`;
 }
 
+// Prizes still waiting, plus the last few of yours that were given
+function claimsList() {
+  const waiting = view.claims.filter((c) => !c.givenBy);
+  const received = view.claims.filter((c) => c.givenBy && c.you).slice(0, 3);
+  const list = [...waiting, ...received];
+  if (!list.length) return "";
+  return `<h2>Claimed prizes</h2><ul class="glass claims">${list.map((c) => `
+    <li>
+      <p><b>${c.you ? "" : `${safe(c.name)}: `}${safe(c.title)}</b><span class="small ${c.givenBy ? "soft" : "waiting"}">${claimStatus(c)}</span></p>
+      ${givenButton(c)}
+    </li>`).join("")}</ul>`;
+}
+
 function claimPrize(prize) {
-  const sheet = openSheet("Claim this prize?", `
-    <p>${safe(prize.name)} for ${prize.cost} tickets. Your squad will see it.</p>
-    <button class="button" id="claimNow">Claim it</button>`);
+  if (view.members.length < 2) {
+    openSheet("Invite a friend first", `
+      <p class="soft">A friend has to give you the prize, and you're the only one in this squad.</p>
+      <button class="button" id="inviteFirst">Invite a friend</button>`).querySelector("#inviteFirst").addEventListener("click", invite);
+    return;
+  }
+  const sheet = openSheet(prize.name, `
+    <ol class="steps">
+      <li>You pay <b>${prize.cost} tickets</b> and keep ${myTickets() - prize.cost}.</li>
+      <li>Your squad sees that you're waiting for it.</li>
+      <li>A friend gives it to you in real life and taps <b>Given</b>.</li>
+    </ol>
+    ${view.demo ? `<p class="small soft">In this demo, Aisha gives it to you after a few seconds.</p>` : ""}
+    <button class="button" id="claimNow">Claim for ${prize.cost} tickets</button>`);
   const button = sheet.querySelector("#claimNow");
   button.addEventListener("click", () => busy(button, async () => {
     const squad = store.getSquad();
     if (squad.demo) {
-      squad.claims.push({ ...prize, day: store.dayText() });
+      squad.claims.push({ ...prize, day: store.dayText(), at: Date.now() });
       store.saveSquad(squad);
       view = await loadDemo(squad);
+      setTimeout(loadSquad, DEMO_WAIT + 200); // by then, Aisha has given it
     } else {
       view = await send("claim", { prize: prize.name });
     }
     closeSheet();
     changed();
+    document.querySelector("main").scrollTop = 0;
     burst(byId("prizes").querySelector(".ticket"));
-    toast(squad.demo ? "Claimed. In a real squad, your friends would owe you this." : "Claimed. Now go collect it from your squad.");
+    toast("Claimed. Now it's waiting for your squad.");
   }));
 }
 
@@ -363,7 +451,7 @@ function leaveSquad() {
 }
 
 async function tryDemo() {
-  store.saveSquad({ demo: true, claims: [] });
+  store.saveSquad({ demo: true, claims: [], cheers: [], given: [] });
   drawSquad();
   await loadSquad();
 }
@@ -375,7 +463,7 @@ async function cheer(id) {
   item.cheers += item.cheered ? 1 : -1;
   drawSquad();
   if (item.cheered) byId("feed").querySelector(`[data-cheer="${id}"]`)?.classList.add("pop");
-  if (view.demo) return;
+  if (view.demo) return demoToggle("cheers", item);
   try {
     view = await send("cheer", { activityId: id });
   } catch (error) {
@@ -392,18 +480,20 @@ byId("squad").addEventListener("click", (event) => {
   const button = event.target.closest("button");
   if (!button) return;
   if (button.dataset.cheer) cheer(Number(button.dataset.cheer));
+  else if (button.dataset.given) markGiven(button);
   else actions[button.id]?.();
 });
 byId("prizes").addEventListener("click", (event) => {
   const button = event.target.closest("button");
   if (!button) return;
   if (button.dataset.claim) claimPrize(view.prizes[button.dataset.claim]);
+  if (button.dataset.given) markGiven(button);
   if (button.id === "editPrizes") editPrizes();
   if (button.dataset.go) showScreen(button.dataset.go);
 });
 
-// While the Squad screen is open, look for news every 10 seconds
+// While the Squad or Prizes screen is open, look for news every 10 seconds
 setInterval(() => {
   const squad = store.getSquad();
-  if (squad && !squad.demo && currentScreen() === "squad" && !document.hidden) loadSquad();
+  if (squad && !squad.demo && ["squad", "prizes"].includes(currentScreen()) && !document.hidden) loadSquad();
 }, 10000);

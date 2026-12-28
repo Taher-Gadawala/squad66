@@ -212,10 +212,21 @@ label > input:not([type=radio]) {
 .code { letter-spacing: .08em; color: var(--ticket); }
 
 /* ---------- Prizes ---------- */
-#prizes > .soft { text-align: center; }
+#prizes > .small { text-align: center; }
 .prize-list { display: grid; gap: 12px; }
 .prize-list li { display: flex; align-items: center; gap: 16px; padding: 18px 16px 18px 20px; }
 .prize-list li > div { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.to-go { flex: none; width: 74px; text-align: center; color: var(--soft); font-size: 15px; line-height: 1.2; }
+.to-go b { display: block; color: var(--foam); font-size: 24px; }
+.claims { padding: 4px 18px; }
+.claims li { display: flex; align-items: center; gap: 12px; padding: 14px 0; }
+.claims li + li { border-top: 1px solid rgb(255 255 255 / .13); }
+.claims p { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.claims p span { display: block; }
+.waiting { color: var(--ticket); }
+.steps { counter-reset: step; display: grid; gap: 14px; }
+.steps li { counter-increment: step; position: relative; padding-left: 34px; }
+.steps li::before { content: counter(step); position: absolute; left: 0; color: var(--ticket); font-weight: 800; font-size: 20px; line-height: 1.2; }
 .bar { display: block; height: 6px; margin-top: 10px; border-radius: 3px; background: linear-gradient(var(--ticket), var(--ticket)) 0 0 / calc(var(--fill) * 100%) 100% no-repeat rgb(255 255 255 / .16); }
 .bit { position: absolute; z-index: 5; left: 50%; top: 50%; width: 22px; height: 13px; border-radius: 3px; background: var(--ticket); pointer-events: none; }
 
