@@ -15,14 +15,19 @@ SQUAD_BONUS = 5          # extra, for everyone who trained on a day that counted
 MAX_MEMBERS = 8
 GOAL_DAYS = 66
 
-# The same prizes for every squad. Nobody can change a price from the app.
-# The first one costs exactly what you earn on a day that counts, so day 1 already pays off.
+# The same prizes and prices for everyone. Nobody can change them from the app.
+# kind "app":    unlocks something in the app straight away
+# kind "saver":  counts yesterday, so the squad keeps its streak
+# kind "friend": a friend gives it in real life, then taps "Given"
 PRIZES = [
-    {"name": "Voice note from the squad", "cost": 15},
-    {"name": "Pick the playlist", "cost": 30},
-    {"name": "Free chai", "cost": 60},
-    {"name": "Choose the weekend plan", "cost": 120},
+    {"id": "stamp-star", "kind": "app", "name": "Star stamp", "cost": 15, "about": "A new stamp for your 66 days."},
+    {"id": "paper-mint", "kind": "app", "name": "Mint tickets", "cost": 30, "about": "All your tickets turn mint green."},
+    {"id": "saver", "kind": "saver", "name": "Streak saver", "cost": 45, "about": "Squad missed yesterday? This keeps your streak."},
+    {"id": "stamp-bolt", "kind": "app", "name": "Lightning stamp", "cost": 60, "about": "The loudest stamp for your 66 days."},
+    {"id": "chai", "kind": "friend", "name": "Chai from a friend", "cost": 75, "about": "A friend buys you one, then taps Given."},
+    {"id": "look-night", "kind": "app", "name": "Night arcade", "cost": 100, "about": "A dark look for the whole app."},
 ]
+APP_NAME = "Squad66"  # saved as the giver when the app itself gives the prize
 
 # No 0, O, 1, I or L, because they are easy to mix up when typing
 CODE_LETTERS = "ABCDEFGHJKMNPQRSTUVWXYZ23456789"
@@ -50,17 +55,29 @@ def day_counts(day, members, trained_on):
     return bool(in_squad) and len(trained_on.get(day, set())) >= people_needed(len(in_squad))
 
 
-def squad_streak(today, members, trained_on):
-    """Count backwards from today until we find a day that did not count."""
+def squad_streak(today, members, trained_on, saved=()):
+    """Count backwards from today until we find a day that did not count.
+
+    saved holds the days that someone rescued with a streak saver."""
+    def ok(day):
+        return day.isoformat() in saved or day_counts(day.isoformat(), members, trained_on)
+
     streak = 0
     day = today
     # Today is not over yet, so an unfinished today does not break the streak
-    if not day_counts(day.isoformat(), members, trained_on):
+    if not ok(day):
         day -= timedelta(days=1)
-    while day_counts(day.isoformat(), members, trained_on):
+    while ok(day):
         streak += 1
         day -= timedelta(days=1)
     return streak
+
+
+def can_save(today, members, trained_on, saved):
+    """A streak saver only helps if yesterday was missed and there was a streak before it."""
+    yesterday, before = today - timedelta(days=1), today - timedelta(days=2)
+    missed = yesterday.isoformat() not in saved and not day_counts(yesterday.isoformat(), members, trained_on)
+    return missed and squad_streak(before, members, trained_on, saved) > 0
 
 
 def build_view(squad, members, activities, cheers, me_id, today):
@@ -70,6 +87,7 @@ def build_view(squad, members, activities, cheers, me_id, today):
     for a in activities:
         if a["kind"] == "workout":
             trained_on.setdefault(a["day"], set()).add(a["member_id"])
+    saved = {a["day"] for a in activities if a["kind"] == "prize" and a["title"] == "Streak saver"}
     good_days = {day for day in trained_on if day_counts(day, members, trained_on)}
 
     people = []
@@ -102,7 +120,8 @@ def build_view(squad, members, activities, cheers, me_id, today):
     return {
         "code": squad["code"], "name": squad["name"], "prizes": PRIZES,
         "members": people, "feed": feed, "claims": claims,
-        "streak": squad_streak(today, members, trained_on),
+        "streak": squad_streak(today, members, trained_on, saved),
+        "canSave": can_save(today, members, trained_on, saved),
         "trainedToday": len(trained_on.get(today.isoformat(), set())),
         "needed": people_needed(len(members)),
     }
@@ -116,7 +135,7 @@ def demo_view(name, done, start_tickets, today):
     members = [
         {"id": 1, "name": name, "start_tickets": start_tickets, "joined_day": back(0)},
         {"id": 2, "name": "Aisha", "start_tickets": 0, "joined_day": back(9)},
-        {"id": 3, "name": "Rohan", "start_tickets": 30, "joined_day": back(9)},
+        {"id": 3, "name": "Rohan", "start_tickets": 80, "joined_day": back(9)},
         {"id": 4, "name": "Meera", "start_tickets": 0, "joined_day": back(9)},
     ]
     log = [(2, 0, "Morning yoga", 20), (3, 1, "Evening run", 25), (4, 1, "Home workout", 10),
@@ -128,8 +147,8 @@ def demo_view(name, done, start_tickets, today):
         for i, (who, ago, title, minutes) in enumerate(log)
     ]
     # Rohan is waiting for a prize, so visitors can try the "Given" button
-    activities.append({"id": 50, "member_id": 3, "kind": "prize", "title": "Pick the playlist",
-                       "minutes": 0, "cost": 30, "day": back(1), "created_at": back(1) + "T22"})
+    activities.append({"id": 50, "member_id": 3, "kind": "prize", "title": "Chai from a friend",
+                       "minutes": 0, "cost": 75, "day": back(1), "created_at": back(1) + "T22"})
     if done:
         activities.append({"id": 100, "member_id": 1, "kind": "workout", "title": "Home workout",
                            "minutes": 10, "cost": 0, "day": back(0), "created_at": back(0) + "T23"})
@@ -295,22 +314,28 @@ def cheer(code, secret, data):
 
 
 def claim(code, secret, data):
-    """Spend tickets on a prize. The server checks the price, not the phone."""
+    """Spend tickets on a prize. The phone only sends which prize. The server looks up the price."""
     day = clean_day(data.get("day"))
     d = db()
     me = find_me(d, code, secret)
     now = load_view(d, code, me["id"], day)
-    prize = next((p for p in PRIZES if p["name"] == data.get("prize")), None)
+    prize = next((p for p in PRIZES if p["id"] == data.get("prize")), None)
     if not prize:
         raise SquadError("That prize isn't on the counter. Refresh and pick again.")
-    if len(now["members"]) < 2:
-        raise SquadError("Invite a friend first, so someone can give you the prize.")
     mine = next(m for m in now["members"] if m["you"])
     if mine["tickets"] < prize["cost"]:
         raise SquadError(f"You need {prize['cost'] - mine['tickets']} more tickets for that.")
+    if prize["kind"] == "friend" and len(now["members"]) < 2:
+        raise SquadError("Invite a friend first, so someone can give you the prize.")
+    if prize["kind"] == "saver" and not now["canSave"]:
+        raise SquadError("There's no missed day to save right now.")
     d.table("activities").insert({
         "squad_code": me["squad_code"], "member_id": me["id"], "kind": "prize",
-        "title": prize["name"], "cost": prize["cost"], "day": day.isoformat(),
+        "title": prize["name"], "cost": prize["cost"],
+        # A saver is filed under yesterday, because that is the day it rescues
+        "day": (day - timedelta(days=1) if prize["kind"] == "saver" else day).isoformat(),
+        # The app gives its own prizes at once. A friend's prize starts out empty, which means waiting.
+        "given_by": None if prize["kind"] == "friend" else APP_NAME,
     }).execute()
     return load_view(d, code, me["id"], day)
 

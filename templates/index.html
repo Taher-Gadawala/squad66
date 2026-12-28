@@ -3,41 +3,53 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#062a31">
-  <meta name="description" content="Short home workouts you do with friends for 66 days.">
+  <meta name="theme-color" content="#2b41d8">
+  <meta name="description" content="Short home workouts you do with friends for 66 days. Earn tickets, win prizes.">
   <title>Squad66</title>
   <link rel="icon" href="/icon-192.png">
   <link rel="apple-touch-icon" href="/icon-192.png">
   <link rel="manifest" href="/manifest.json">
+  <link rel="preload" href="/fonts/bowlby.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="/style.css">
 </head>
 <body>
-  <!-- Icons. Each one is drawn once here and reused with <use href="#name"> -->
+  <!-- Icons and stamps. Each one is drawn once here and reused with <use href="#name"> -->
   <svg class="icons" aria-hidden="true">
-    <symbol id="i-today" viewBox="0 0 24 24"><path d="M12 3c4 4.6 6.5 7.8 6.5 11.2A6.5 6.5 0 0 1 12 21a6.5 6.5 0 0 1-6.5-6.8C5.5 10.8 8 7.6 12 3z"/></symbol>
-    <symbol id="i-squad" viewBox="0 0 24 24"><circle cx="9" cy="8.5" r="3.5"/><path d="M2.5 20c.4-3.8 3-6 6.5-6s6.1 2.2 6.5 6"/><path d="M15.5 5.300a3.5 3.5 0 0 1 0 6.400M18 14.600c2 .9 3.2 2.7 3.5 5.4"/></symbol>
-    <symbol id="i-prizes" viewBox="0 0 24 24"><path d="M3 7h18v3.500a1.5 1.5 0 0 0 0 3V17H3v-3.500a1.5 1.5 0 0 0 0-3z"/><path d="M14.5 7.500v1.600M14.5 11.200v1.600M14.5 14.900v1.6"/></symbol>
+    <symbol id="i-today" viewBox="0 0 24 24"><path d="M4 6h16v4a2 2 0 0 0 0 4v4H4v-4a2 2 0 0 0 0-4z"/><path d="M12 9l1 2 2 .3-1.5 1.5.4 2.2-1.9-1-1.9 1 .4-2.2L9 11.3l2-.3z"/></symbol>
+    <symbol id="i-squad" viewBox="0 0 24 24"><circle cx="9" cy="8.5" r="3.5"/><path d="M2.5 20c.4-3.8 3-6 6.5-6s6.1 2.2 6.5 6"/><path d="M15.5 5.3a3.5 3.5 0 0 1 0 6.4M18 14.6c2 .9 3.2 2.7 3.5 5.4"/></symbol>
+    <symbol id="i-prizes" viewBox="0 0 24 24"><path d="M4 11h16v9H4zM3 7h18v4H3zM12 7v13"/><path d="M12 7C9 7 7 6 7 4.5S9 2.5 12 7c3-4.5 5-4 5-2.5S15 7 12 7z"/></symbol>
     <symbol id="i-progress" viewBox="0 0 24 24"><path d="M5 20v-6M12 20V4M19 20v-9"/></symbol>
-    <symbol id="i-cheer" viewBox="0 0 24 24"><path d="M7 11v9H4v-9zM7 11l4-7.500c1.6 0 2.6 1.2 2.3 2.800L12.7 9.500h5.600c1.3 0 2.2 1.2 1.9 2.400l-1.5 6.300A2.3 2.3 0 0 1 16.4 20H7"/></symbol>
+    <symbol id="i-cheer" viewBox="0 0 24 24"><path d="M7 11v9H4v-9zM7 11l4-7.5c1.6 0 2.6 1.2 2.3 2.8L12.7 9.5h5.6c1.3 0 2.2 1.2 1.9 2.4l-1.5 6.3A2.3 2.3 0 0 1 16.4 20H7"/></symbol>
     <symbol id="i-close" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
     <symbol id="i-pause" viewBox="0 0 24 24"><path d="M9 6v12M15 6v12"/></symbol>
-    <symbol id="i-play" viewBox="0 0 24 24"><path d="M8 5.500v13l10.5-6.500z"/></symbol>
-    <symbol id="i-skip" viewBox="0 0 24 24"><path d="M6 6v12l9-6zM18 6v12"/></symbol>
+    <symbol id="i-play" viewBox="0 0 24 24"><path d="M8 5.5v13l10.5-6.5z"/></symbol>
+    <symbol id="i-back" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></symbol>
+    <symbol id="i-next" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></symbol>
+    <symbol id="i-chai" viewBox="0 0 24 24"><path d="M5 9h11v6a5 5 0 0 1-5 5h-1a5 5 0 0 1-5-5zM16 10.5h1.5a2.5 2.5 0 0 1 0 5H16M8.5 3.5c-1 1 1 2 0 3M12.5 3.5c-1 1 1 2 0 3"/></symbol>
+    <symbol id="i-saver" viewBox="0 0 24 24"><path d="M12 3l7 3v5c0 5-3 8-7 10-4-2-7-5-7-10V6z"/><path d="M9 12l2 2 4-4.5"/></symbol>
+    <symbol id="stamp-basic" viewBox="0 0 48 48"><circle cx="24" cy="24" r="20" stroke-width="4"/><path d="M14.5 24.5l7 7 12.5-14" stroke-width="5.5"/></symbol>
+    <symbol id="stamp-star" viewBox="0 0 48 48"><circle cx="24" cy="24" r="21" stroke-width="3"/><path fill="currentColor" stroke-width="2" d="M24 9l4.6 9.6 10.4 1.4-7.6 7.3 1.9 10.5L24 32.7l-9.3 5.1 1.9-10.5L9 20l10.4-1.4z"/></symbol>
+    <symbol id="stamp-bolt" viewBox="0 0 48 48"><path stroke-width="2.8" d="M24.0 1.5L28.2 5.7L33.8 3.7L35.7 9.3L41.6 10.0L40.9 15.8L45.9 19.0L42.8 24.0L45.9 29.0L40.9 32.2L41.6 38.0L35.7 38.7L33.8 44.3L28.2 42.3L24.0 46.5L19.8 42.3L14.2 44.3L12.3 38.7L6.4 38.0L7.1 32.2L2.1 29.0L5.2 24.0L2.1 19.0L7.1 15.8L6.4 10.0L12.3 9.3L14.2 3.7L19.8 5.7z"/><path fill="currentColor" stroke-width="1.5" d="M27 10L15 26.5h8L20.5 38 33 21h-8.5z"/></symbol>
   </svg>
 
-  <!-- .phone is the whole app. On a laptop it is drawn as a phone screen. -->
+  <!-- .phone is the whole app. On a laptop it is drawn as a phone screen.
+       data-paper and data-look change when someone uses a prize. -->
   <div class="phone">
-    <!-- Slow coloured lights behind everything. Glass needs something to blur. -->
-    <div class="lights" aria-hidden="true"><i></i><i></i><i></i></div>
-
     <div id="app">
       <main>
-        <!-- Setup: shown once, before the app knows anything about you -->
+        <!-- Setup: five questions, all taps -->
         <section id="setup" class="screen" hidden>
-          <h1>Show up for 66 days, with friends.</h1>
-          <p id="setupIntro" class="soft">Four quick taps and you get a workout you can do right now.</p>
+          <h1>Show up. Win tickets.</h1>
+          <p id="setupIntro" class="soft">Five quick taps and you get a workout you can do at home, right now.</p>
 
           <form id="setupForm">
+            <fieldset>
+              <legend>What usually makes you stop?</legend>
+              <label><input type="radio" name="stop" value="I get bored" checked><span>I get bored</span></label>
+              <label><input type="radio" name="stop" value="No time"><span>No time</span></label>
+              <label><input type="radio" name="stop" value="I feel lazy"><span>I feel lazy</span></label>
+              <label><input type="radio" name="stop" value="I have no one to do it with"><span>I have no one to do it with</span></label>
+            </fieldset>
             <fieldset>
               <legend>How much time do you have?</legend>
               <label><input type="radio" name="minutes" value="5"><span>5 min</span></label>
@@ -51,10 +63,11 @@
               <label><input type="radio" name="level" value="Already active"><span>Already active</span></label>
             </fieldset>
             <fieldset>
-              <legend>What will you use?</legend>
-              <label><input type="radio" name="equipment" value="At home, no equipment" checked><span>Home, no equipment</span></label>
-              <label><input type="radio" name="equipment" value="At home, with dumbbells"><span>Home, with dumbbells</span></label>
-              <label><input type="radio" name="equipment" value="At the gym"><span>Gym</span></label>
+              <legend>What do you want to work on?</legend>
+              <label><input type="radio" name="focus" value="Full body" checked><span>Full body</span></label>
+              <label><input type="radio" name="focus" value="Upper body"><span>Upper body</span></label>
+              <label><input type="radio" name="focus" value="Legs"><span>Legs</span></label>
+              <label><input type="radio" name="focus" value="Core"><span>Core</span></label>
             </fieldset>
             <fieldset>
               <legend>Does anything hurt?</legend>
@@ -64,7 +77,7 @@
               <label><input type="radio" name="pain" value="Shoulders"><span>Shoulders</span></label>
             </fieldset>
             <p class="small soft">If you have an injury or a health condition, ask a doctor before you start.</p>
-            <button type="submit" class="button">Get my workout</button>
+            <button type="submit" class="button sticky">Get my workout</button>
           </form>
         </section>
 
@@ -75,7 +88,8 @@
         <section id="progress" class="screen" hidden></section>
       </main>
 
-      <nav id="tabs" class="glass" aria-label="Main" hidden>
+      <!-- The only glass in the app -->
+      <nav id="tabs" aria-label="Main" hidden>
         <b class="drop" aria-hidden="true"></b>
         <button data-screen="today"><svg><use href="#i-today"/></svg>Today</button>
         <button data-screen="squad"><svg><use href="#i-squad"/></svg>Squad</button>
@@ -84,36 +98,50 @@
       </nav>
     </div>
 
-    <!-- The workout timer. The liquid rises while you work and drains while you rest. -->
+    <!-- The guided workout: one exercise at a time -->
     <section id="player" class="cover" aria-label="Workout" hidden>
-      <div class="liquid"></div>
-      <div id="segments" aria-hidden="true"></div>
       <div class="player-top">
-        <p id="playerPhase"></p>
-        <button id="playerClose" class="round" aria-label="Stop workout"><svg><use href="#i-close"/></svg></button>
+        <div id="segments" aria-hidden="true"></div>
+        <button id="playerClose" class="round" aria-label="Leave. Your place is saved."><svg><use href="#i-close"/></svg></button>
       </div>
-      <div class="player-middle">
+      <div class="player-card">
+        <p id="playerPhase"></p>
         <p id="playerTime" role="timer"></p>
+        <div id="playerFigure"></div>
+        <i id="playerBar"></i>
+      </div>
+      <div class="player-text">
+        <p id="playerPart"></p>
         <h2 id="playerName" aria-live="polite"></h2>
-        <p id="playerHow"></p>
-        <button id="playerEasier" class="chip"></button>
+        <ol id="playerSteps"></ol>
+        <p id="playerEasierText" hidden></p>
+        <div class="player-links">
+          <button id="playerEasier" class="text-button">Easier version</button>
+          <a id="playerVideo" class="text-button" target="_blank" rel="noopener">Watch video</a>
+          <button id="playerMoreRest" class="text-button">Rest 15 s longer</button>
+        </div>
       </div>
       <div class="player-bottom">
-        <p id="playerNext"></p>
-        <div>
-          <button id="playerPause" class="round big" aria-label="Pause"><svg><use href="#i-pause"/></svg></button>
-          <button id="playerSkip" class="round" aria-label="Skip to next"><svg><use href="#i-skip"/></svg></button>
-        </div>
+        <button id="playerBack" class="round" aria-label="Back to the exercise before"><svg><use href="#i-back"/></svg></button>
+        <button id="playerPause" class="round big" aria-label="Pause"><svg><use href="#i-pause"/></svg></button>
+        <button id="playerNext" class="button">Next</button>
+      </div>
+      <!-- For people who said "I feel lazy" -->
+      <div id="playerAsk" hidden>
+        <h2 tabindex="-1">You started. That's the hard part.</h2>
+        <p>Keep going?</p>
+        <button id="askYes" class="button">Keep going</button>
+        <button id="askNo" class="button quiet">That's enough for today</button>
       </div>
     </section>
 
-    <!-- Shown after a workout -->
+    <!-- Shown after a workout: the ticket printer -->
     <section id="party" class="cover" aria-label="Workout done" hidden></section>
 
-    <!-- One pop-up sheet, reused for joining, inviting, logging and editing -->
+    <!-- One pop-up sheet, reused for joining, inviting, logging and prizes -->
     <div id="sheetWrap" hidden>
       <div id="sheetShade"></div>
-      <div id="sheet" class="glass" role="dialog" aria-modal="true" aria-labelledby="sheetTitle"></div>
+      <div id="sheet" role="dialog" aria-modal="true" aria-labelledby="sheetTitle"></div>
     </div>
 
     <p id="toast" role="status"></p>

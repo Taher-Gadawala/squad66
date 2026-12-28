@@ -1,25 +1,32 @@
 # Squad66
 
 A phone-first web app for people who find it hard to start working out, or to keep going.
-You get a short workout for today, your friends train whenever it suits them, and the day counts when at least half the squad shows up.
+You get a short home workout with a moving picture for every exercise. Finish it and arcade tickets print out. Swap them for prizes, and bring friends so nobody does it alone.
 
 **Live app:** https://squad66.vercel.app (no login, no install)
 
 ## What it does
 
-- **Today:** four quick questions, then a 5, 10 or 20 minute workout with a full screen timer. You can also log a walk, a run or a game.
-- **Squad:** start a squad and share a join link. A tank fills up as people train, and friends can cheer each other in the feed.
-- **Prizes:** each day you train earns 10 tickets, plus 5 when the day counts for your squad. Swap them for a prize, and a friend gives it to you in real life and taps "Given".
-- **Progress:** one drop for each of 66 days, and your minutes for the last 7 days.
+- **Setup:** five taps, no typing. One question is "What usually makes you stop?", and the answer changes the app:
+  - *I get bored:* more different moves and fewer repeats
+  - *No time:* the 5-minute version comes first
+  - *I feel lazy:* one easy move, then "Keep going?"
+  - *I have no one to do it with:* the invite comes right after the first workout
+- **Guided workout:** one exercise at a time with an animation, three steps, an easier version, a timer, Back, Pause and Next. You choose your own rest time. Leave at any point and continue later that day.
+- **Tickets:** 10 for each day you train, plus 5 when the day counts for your squad.
+- **Prizes:** new stamps, ticket colours, a night look and a streak saver unlock straight away. One prize, a chai, comes from a friend.
+- **Squad:** share a join link. Everyone trains at any time of the day, and the day counts when at least half the squad shows up.
+- **Progress:** 66 ticket stubs that get stamped, and your minutes for the last 7 days.
 - **Demo squad:** made-up friends, so anyone can try the squad features alone.
 
 ## How AI is used
 
-Gemini chooses the exercises and writes the short instructions. Our own code does the rest:
+Gemini chooses exercises from our fixed list of 16 and writes the short intro. Our own code does the rest:
 
 - It works out the timing, so the minutes always add up.
-- It checks each move against the person's pain, level and equipment, and swaps any that fail.
-- If Gemini is not available, a backup plan comes from our own list in `moves.py`.
+- It removes anything that is not in our list or does not suit what hurts.
+- It makes sure at least half of the moves train today's focus, and never the same area two days in a row.
+- If Gemini is not available, a backup plan comes from the same list.
 
 The app always says where the workout came from. The code was built with help from AI tools.
 
@@ -34,7 +41,7 @@ python app.py
 ```
 
 Put your keys in `.env`, then open http://127.0.0.1:5000. On a Mac, use `source .venv/bin/activate` and `cp` instead.
-Without any keys, the backup workouts and the demo squad still work.
+Without any keys, the backup workouts, prizes and demo squad still work.
 
 For real squads, create a Supabase project and run `schema.sql` once in its SQL Editor.
 
@@ -46,16 +53,21 @@ Check the rules with `python -m unittest`.
 |---|---|
 | `app.py` | Web addresses (routes) |
 | `coach.py` | Asks Gemini, checks the answer, uses the backup plan |
-| `moves.py` | Our own list of exercises |
-| `squad.py` | Squad rules, tickets and the database |
+| `moves.py` | The 16 exercises |
+| `squad.py` | Squad rules, tickets, prizes and the database |
 | `schema.sql` | Database tables |
 | `test_rules.py` | Tests for our rules |
-| `templates/index.html` | The page |
-| `public/style.css` | Colours, glass, liquid and animations |
-| `public/js/` | `app.js` (Today, Progress), `player.js` (timer), `squad.js` (Squad, Prizes), `store.js` (saved data), `ui.js` (shared helpers) |
+| `templates/index.html` | The page, icons and stamps |
+| `public/style.css` | Colours, tickets and animations |
+| `public/js/app.js` | Starts the app, setup and the Today screen |
+| `public/js/player.js` | The guided workout |
+| `public/js/figures.js` | The exercise animations |
+| `public/js/party.js` | The ticket printer after a workout |
+| `public/js/squad.js`, `prizes.js`, `progress.js` | The other three screens |
+| `public/js/store.js`, `ui.js` | Saved data, and shared helpers |
 
 ## Known limits
 
 - It trusts you: someone could skip through a workout and still earn tickets.
 - There are no accounts, so clearing your browser data removes you from your squad on that phone.
-- The safety check looks for risky words. It is not medical advice.
+- The safety check follows simple rules. It is not medical advice.

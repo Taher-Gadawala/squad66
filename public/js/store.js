@@ -30,11 +30,15 @@ export function daysAgo(count) {
 }
 
 // ---------- Setup answers ----------
-export const getProfile = () => read("profile", null);
+export function getProfile() {
+  const profile = read("profile", null);
+  // Answers from an older version are missing the newer questions, so ask again
+  return profile?.stop && profile?.focus ? profile : null;
+}
 export const saveProfile = (profile) => write("profile", profile);
 
 // ---------- Workouts done ----------
-// A list with one item per day: { day: "2026-12-28", title: "Easy start", minutes: 10 }
+// A list with one item per day: { day: "2026-12-28", title: "Easy start", minutes: 10, focus: "Legs" }
 export function getWorkouts() {
   const saved = read("workouts", null);
   if (saved) return saved;
@@ -43,36 +47,73 @@ export function getWorkouts() {
 }
 
 export const doneToday = () => getWorkouts().some((w) => w.day === dayText());
+export const yesterdaysFocus = () => getWorkouts().find((w) => w.day === daysAgo(1))?.focus;
 
 // Returns true if this was the first workout today
-export function addWorkout(title, minutes) {
+export function addWorkout(title, minutes, focus) {
   if (doneToday()) return false;
-  write("workouts", [...getWorkouts(), { day: dayText(), title, minutes }]);
+  write("workouts", [...getWorkouts(), { day: dayText(), title, minutes, focus }]);
   return true;
 }
-
-// Tickets when you are not in a squad. In a squad, the server counts them.
-export const soloTickets = () => getWorkouts().length * 10;
 
 // ---------- Today's plan ----------
 // Kept until tomorrow, so we do not ask Gemini again every time the app opens
 export function getPlan() {
   const plan = read("plan", null);
-  return plan && plan.day === dayText() ? plan : null;
+  return plan?.day === dayText() && plan.moves[0].id ? plan : null;
 }
 
 export function savePlan(plan) {
   write("plan", { ...plan, day: dayText() });
-  // Remember the latest exercises, so tomorrow can be different
-  const names = plan.moves.map((move) => move.name);
-  write("recent", [...names, ...read("recent", [])].slice(0, 10));
+  // Remember these exercises, so the next workout can be different
+  write("recent", plan.moves.map((move) => move.id));
 }
 
 export const clearPlan = () => write("plan", null);
 export const getRecent = () => read("recent", []);
+
+// Seconds of rest the user picked, or null for "what the plan says"
+export const getRest = () => read("rest", null);
+export const saveRest = (seconds) => write("rest", seconds);
+
+// ---------- A workout you left in the middle ----------
+export function getSession() {
+  const session = read("session", null);
+  return session?.day === dayText() ? session : null;
+}
+export const saveSession = (session) => write("session", session && { ...session, day: dayText() });
 
 // ---------- Squad ----------
 // { code, secret } for a real squad.
 // { demo: true, claims: [], cheers: [], given: [] } for the demo, so a refresh keeps what you tapped.
 export const getSquad = () => read("squad", null);
 export const saveSquad = (squad) => write("squad", squad);
+
+// ---------- Tickets and prizes ----------
+// Prizes bought on this phone: [{ id: "stamp-star", cost: 15 }]
+const getBought = () => read("bought", []);
+export const addBought = (prize) => write("bought", [...getBought(), { id: prize.id, cost: prize.cost }]);
+
+export function owns(id) {
+  return [...getBought(), ...(getSquad()?.claims || [])].some((prize) => prize.id === id);
+}
+
+// Tickets when you are not in a squad. In a squad, the server counts them.
+export function soloTickets() {
+  const spent = getBought().reduce((sum, prize) => sum + prize.cost, 0);
+  return Math.max(0, getWorkouts().length * 10 - spent);
+}
+
+// Which prizes are switched on: { stamp: "stamp-star", paper: "paper-mint", look: "look-night" }
+export function getInUse() {
+  const inUse = read("inUse", {});
+  // Demo prizes stop working when you leave the demo
+  return Object.fromEntries(Object.entries(inUse).filter(([, id]) => owns(id)));
+}
+
+export function toggleInUse(id) {
+  const kind = id.split("-")[0]; // "stamp-star" belongs to "stamp"
+  const inUse = getInUse();
+  inUse[kind] = inUse[kind] === id ? null : id;
+  write("inUse", inUse);
+}

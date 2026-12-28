@@ -10,6 +10,11 @@ export function safe(text) {
   return box.innerHTML.replaceAll('"', "&quot;");
 }
 
+// The stamp this person is using. Everyone starts with a simple tick.
+export const stamp = (inUse) => `<svg class="stamp" aria-hidden="true"><use href="#${inUse?.stamp || "stamp-basic"}"/></svg>`;
+
+export const calm = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
+
 export const plural = (count, word) => `${count} ${word}${count === 1 ? "" : "s"}`;
 
 // ---------- Talking to our Flask server ----------
@@ -101,7 +106,7 @@ export function toast(message) {
   byId("toast").textContent = message;
   byId("toast").classList.add("show");
   clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => byId("toast").classList.remove("show"), 3500);
+  toastTimer = setTimeout(() => byId("toast").classList.remove("show"), 2800);
 }
 
 // Turn a button off while we wait, and show the problem if it fails

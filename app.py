@@ -5,6 +5,7 @@ from flask import Flask, jsonify, render_template, request
 
 import coach
 import squad
+from moves import MOVES
 
 load_dotenv()  # on your laptop, this reads the keys from .env
 
@@ -42,10 +43,15 @@ def plan():
         profile = coach.clean_profile(data)
     except ValueError as error:
         return jsonify({"error": str(error)}), 400
+    # Only accept ids that are really in our list
     recent = data.get("recent") if isinstance(data.get("recent"), list) else []
-    # Only pass on names that look like exercise names
-    recent = [r for r in recent if isinstance(r, str) and len(r) <= 40 and r.replace("-", "").replace(" ", "").isalpha()]
-    return jsonify(coach.make_plan(profile, recent[:10]))
+    recent = [id for id in recent[:20] if isinstance(id, str) and id in MOVES]
+    return jsonify(coach.make_plan(profile, recent, data.get("yesterday")))
+
+
+@app.route("/api/prizes")
+def prizes():
+    return jsonify(squad.PRIZES)
 
 
 # ---------- Squad ----------

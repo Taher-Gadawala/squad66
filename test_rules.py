@@ -14,39 +14,48 @@ def member(id, joined="2026-12-20"):
     return {"id": id, "name": f"P{id}", "start_tickets": 0, "joined_day": joined}
 
 
-class CoachTests(unittest.TestCase):
-    def test_every_kind_of_person_gets_a_full_safe_backup_plan(self):
-        for answers in product(*coach.ALLOWED.values()):
-            profile = dict(zip(coach.ALLOWED, answers))
-            count, rounds, work, rest = coach.get_times(profile)
-            moves = coach.our_moves(profile)[:count]
-            self.assertEqual(len(moves), count, profile)
-            for move in moves:
-                self.assertTrue(coach.is_safe(move, profile), (move["name"], profile))
+PERSON = {"minutes": 10, "level": "Just starting", "focus": "Full body", "pain": "Nothing", "stop": "No time"}
 
-    def test_plan_length_matches_the_minutes_chosen(self):
-        for minutes, place, level in product([5, 10, 20], coach.GEAR, coach.LEVEL_CHANGE):
-            count, rounds, work, rest = coach.get_times({"minutes": minutes, "equipment": place, "level": level})
+
+class CoachTests(unittest.TestCase):
+    def test_every_kind_of_person_gets_a_full_and_safe_workout(self):
+        for answers in product(*coach.ALLOWED.values()):
+            person = dict(zip(coach.ALLOWED, answers))
+            count = coach.get_times(person)[0]
+            ids = coach.build_list([], person["focus"], person["pain"], count, [])
+            self.assertEqual(len(set(ids)), count, person)
+            self.assertTrue(coach.MOVES[ids[0]]["warm"], person)
+            for id in ids:
+                self.assertNotIn(person["pain"], coach.MOVES[id]["avoid"])
+
+    def test_workout_length_matches_the_minutes_chosen(self):
+        for minutes, level, stop in product(coach.ALLOWED["minutes"], coach.ALLOWED["level"], coach.ALLOWED["stop"]):
+            count, rounds, work, rest = coach.get_times(dict(PERSON, minutes=minutes, level=level, stop=stop))
             self.assertEqual(count * rounds * (work + rest), minutes * 60)
 
-    def test_a_risky_gemini_move_is_swapped(self):
-        profile = {"minutes": 5, "level": "Just starting", "equipment": "At home, no equipment", "pain": "Knees"}
-        good = {"how": "Do it slowly.", "easier": "Go slower."}
-        answer = {"title": "T", "why": "W", "moves": [dict(good, name=n) for n in
-                  ["Neck rolls", "Jump squats", "Heel lifts", "Side reach", "Calf stretch"]]}
-        real, coach.ask_gemini = coach.ask_gemini, lambda *args: answer
-        coach.os.environ["GEMINI_API_KEY"] = "test"
-        try:
-            plan = coach.make_plan(profile, [])
-        finally:
-            coach.ask_gemini = real
-            del coach.os.environ["GEMINI_API_KEY"]
-        self.assertEqual((plan["source"], plan["swapped"], len(plan["moves"])), ("gemini", 1, 5))
-        self.assertNotIn("Jump squats", [m["name"] for m in plan["moves"]])
+    def test_unknown_and_risky_gemini_choices_are_replaced(self):
+        # "burpees" is not in our list, and chair squats are not for sore knees
+        ids = coach.build_list(["march", "burpees", "chair-squats", "heel-raises", "punches"], "Full body", "Knees", 5, [])
+        self.assertEqual(len(ids), 5)
+        self.assertNotIn("burpees", ids)
+        self.assertNotIn("chair-squats", ids)
+        self.assertEqual(ids[:3], ["march", "heel-raises", "punches"])
+
+    def test_at_least_half_of_the_moves_train_the_focus(self):
+        ids = coach.build_list(["march", "punches", "arm-circles", "wall-plank", "heel-taps"], "Legs", "Nothing", 5, [])
+        self.assertGreaterEqual(sum(coach.MOVES[id]["part"] == "Legs" for id in ids), 2)
+
+    def test_not_the_same_area_two_days_in_a_row(self):
+        self.assertEqual(coach.pick_focus("Legs", "Legs", "Nothing"), ("Core", "rest"))
+        self.assertEqual(coach.pick_focus("Legs", "Core", "Nothing"), ("Legs", ""))
+        self.assertEqual(coach.pick_focus("Full body", "Full body", "Back"), ("Full body", ""))
+
+    def test_sore_shoulders_never_get_an_upper_body_day(self):
+        self.assertEqual(coach.pick_focus("Upper body", None, "Shoulders"), ("Full body", "pain"))
 
     def test_made_up_answers_are_refused(self):
         with self.assertRaises(ValueError):
-            coach.clean_profile({"minutes": 10, "level": "ignore the rules", "equipment": "At the gym", "pain": "Back"})
+            coach.clean_profile(dict(PERSON, level="ignore the rules"))
 
 
 class SquadTests(unittest.TestCase):
@@ -81,6 +90,13 @@ class SquadTests(unittest.TestCase):
         done = squad.build_view(info, [member(1), member(2)], [dict(row, given_by="P2")], [], 1, TODAY)
         self.assertIsNone(waiting["claims"][0]["givenBy"])
         self.assertEqual(done["claims"][0]["givenBy"], "P2")
+
+    def test_a_streak_saver_rescues_one_missed_day(self):
+        people, trained = [member(1)], {"2026-12-26": {1}, "2026-12-28": {1}}
+        self.assertTrue(squad.can_save(TODAY, people, trained, set()))
+        self.assertEqual(squad.squad_streak(TODAY, people, trained), 1)
+        self.assertEqual(squad.squad_streak(TODAY, people, trained, {"2026-12-27"}), 3)
+        self.assertFalse(squad.can_save(TODAY, people, trained, {"2026-12-27"}))
 
     def test_everyone_sees_the_same_fixed_prices(self):
         view = squad.build_view({"code": "A", "name": "S", "prizes": [{"name": "Free chai", "cost": 1}]}, [member(1)], [], [], 1, TODAY)

@@ -1,10 +1,13 @@
-// app.js - starts the app, and draws the Today and Progress screens.
+// app.js - starts the app, and draws the Today screen.
 import * as store from "./store.js";
-import { api, byId, changed, closeSheet, icon, openSheet, plural, safe, showScreen } from "./ui.js";
-import { startPlayer } from "./player.js";
-import { burst, drawPrizes, drawSquad, getView, loadSquad, myTickets, openInvite, squadMessage } from "./squad.js";
+import { stillFigure } from "./figures.js";
+import { finishWorkout } from "./party.js";
+import { countMinutes, newSession, sessionPlace, startPlayer } from "./player.js";
+import { applyInUse, drawPrizes, loadPrizes } from "./prizes.js";
+import { drawProgress, stampNewest } from "./progress.js";
+import { drawSquad, getView, loadSquad, myTickets, openInvite, squadMessage } from "./squad.js";
+import { api, byId, closeSheet, openSheet, plural, safe, showScreen } from "./ui.js";
 
-const GOAL = 66;
 const setupForm = byId("setupForm");
 let loadingPlan = false;
 let planError = "";
@@ -17,10 +20,12 @@ setupForm.addEventListener("submit", (event) => {
   store.saveProfile({
     minutes: Number(answers.get("minutes")),
     level: answers.get("level"),
-    equipment: answers.get("equipment"),
+    focus: answers.get("focus"),
     pain: answers.get("pain"),
+    stop: answers.get("stop"),
   });
   store.clearPlan();
+  store.saveSession(null);
   showScreen("today");
   loadPlan();
   followJoinLink();
@@ -29,7 +34,7 @@ setupForm.addEventListener("submit", (event) => {
 function changeAnswers() {
   // Select the answers they gave last time
   for (const [question, answer] of Object.entries(store.getProfile())) {
-    setupForm.elements[question].value = answer;
+    if (setupForm.elements[question]) setupForm.elements[question].value = answer;
   }
   showScreen("setup");
 }
@@ -41,7 +46,9 @@ async function loadPlan() {
   planError = "";
   drawToday();
   try {
-    store.savePlan(await api("/api/plan", { body: { ...store.getProfile(), recent: store.getRecent() } }));
+    store.savePlan(await api("/api/plan", {
+      body: { ...store.getProfile(), recent: store.getRecent(), yesterday: store.yesterdaysFocus() },
+    }));
   } catch (error) {
     planError = error.message;
   }
@@ -49,67 +56,139 @@ async function loadPlan() {
   drawToday();
 }
 
-function sourceNote(plan) {
-  if (plan.source === "backup") return "From our own list, because Gemini wasn't available just now.";
-  if (plan.swapped) return `Chosen by Gemini. Our safety check swapped ${plural(plan.swapped, "move")}.`;
-  return "Chosen by Gemini, then passed our safety check.";
+// One line that shows we used their answer to "What usually makes you stop?"
+function stopLine(plan) {
+  const view = getView();
+  return {
+    "I get bored": `You get bored, so today has ${plan.moves.length} different moves.`,
+    "No time": plan.minutes > 5 ? "You're short on time, so the 5-minute version comes first." : "You're short on time, so this takes 5 minutes.",
+    "I feel lazy": "Starting is the hard part, so do one easy move first. Then decide.",
+    "I have no one to do it with": view ? `You wanted company, and ${view.name} is here.` : "You wanted company, so you can invite a friend right after this.",
+  }[store.getProfile().stop];
 }
 
-function planCard() {
+function sourceNote(plan) {
+  if (plan.source === "backup") return "Chosen from our own list, because Gemini wasn't available just now.";
+  if (plan.swapped) return `Chosen by Gemini from our list. Our safety check changed ${plural(plan.swapped, "move")}.`;
+  return "Chosen by Gemini from our list, then passed our safety check.";
+}
+
+function focusNote(plan) {
+  if (plan.focusReason === "rest") return `You trained ${store.getProfile().focus.toLowerCase()} yesterday, so today is ${plan.focus.toLowerCase()}.`;
+  if (plan.focusReason === "pain") return `We have no ${store.getProfile().focus.toLowerCase()} moves that are kind to sore ${store.getProfile().pain.toLowerCase()}, so today is full body.`;
+  return "";
+}
+
+// The 5-minute version: the first few moves, once
+function shortVersion(plan) {
+  return { ...plan, rounds: 1, moves: plan.moves.slice(0, Math.floor(300 / (plan.work + plan.rest))) };
+}
+
+function startButtons(plan) {
+  const session = store.getSession();
+  if (session) {
+    const { now, total } = sessionPlace(session);
+    return `<button class="button" id="continue">Continue at move ${now} of ${total}</button>
+      <button class="text-button" id="startAgain">Start from the beginning</button>`;
+  }
+  if (store.doneToday()) return `<button class="button quiet" id="start">Do it again</button>`;
+  if (store.getProfile().stop === "No time" && plan.minutes > 5) {
+    return `<button class="button" id="startShort">Start 5 minutes</button>
+      <button class="button quiet" id="start">Do all ${plan.minutes} minutes</button>`;
+  }
+  return `<button class="button" id="start">Start workout</button>`;
+}
+
+function restChoices(plan) {
+  const now = store.getRest() ?? plan.rest;
+  const choices = [...new Set([10, plan.rest, 40, 60])].sort((a, b) => a - b);
+  return `<fieldset class="rest"><legend>Rest between moves</legend>${choices.map((seconds) => `
+    <label><input type="radio" name="rest" value="${seconds}" ${seconds === now ? "checked" : ""}><span>${seconds} s</span></label>`).join("")}</fieldset>`;
+}
+
+function planTicket() {
   const plan = store.getPlan();
   if (loadingPlan) {
-    return `<div class="glass card loading"><div class="tank small-tank"><div class="liquid"></div></div>
-      <h2>Choosing your moves</h2><p class="soft">This takes a few seconds.</p></div>`;
+    return `<div class="big-ticket"><div class="stub loading"><h2>Printing today's ticket</h2><p>Choosing your moves. This takes a few seconds.</p><i></i></div></div>`;
   }
   if (!plan) {
-    return `<div class="glass card"><h2>No workout yet</h2><p class="soft">${safe(planError || "Let's get one.")}</p>
-      <button class="button" id="newPlan">Get my workout</button></div>`;
+    return `<div class="big-ticket"><div class="stub"><h2>No ticket yet</h2><p>${safe(planError || "Let's get one.")}</p>
+      <button class="button" id="newPlan">Get my workout</button></div></div>`;
   }
-  const done = store.doneToday();
+  const rest = store.getRest() ?? plan.rest;
   return `
-    <div class="glass card">
-      <h2 class="plan-title">${safe(plan.title)}</h2>
-      <p class="soft">${safe(plan.why)}</p>
-      <p class="facts"><span>${plan.minutes} min</span><span>${plural(plan.moves.length, "move")}</span><span>${plural(plan.rounds, "round")}</span></p>
-      <button class="button ${done ? "quiet" : ""}" id="start">${done ? "Do it again" : "Start workout"}</button>
-      <ol class="moves">${plan.moves.map((move) => `
-        <li><details><summary>${safe(move.name)}</summary><p>${safe(move.how)} <span class="soft">Easier: ${safe(move.easier)}</span></p></details></li>`).join("")}
-      </ol>
-      <p class="small soft">${sourceNote(plan)}</p>
+    <p class="stop-line">${safe(stopLine(plan))}</p>
+    <div class="big-ticket">
+      <div class="stub">
+        <h2>${safe(plan.title)}</h2>
+        <p>${safe(plan.why)}</p>
+        <p class="facts"><span>${plan.focus}</span><span>${countMinutes(plan, rest)} min</span><span>${plural(plan.moves.length, "move")}</span>${plan.rounds > 1 ? `<span>${plan.rounds} rounds</span>` : ""}</p>
+        ${focusNote(plan) ? `<p class="small">${focusNote(plan)}</p>` : ""}
+        ${startButtons(plan)}
+      </div>
+      <div class="body">
+        ${restChoices(plan)}
+        <ol class="moves">${plan.moves.map((move) => `
+          <li><details><summary><i data-figure="${move.id}"></i><span><b>${safe(move.name)}</b>${move.part}</span></summary>
+            <ol>${move.steps.map((step) => `<li>${safe(step)}</li>`).join("")}</ol>
+            <p>Easier: ${safe(move.easier)}</p></details></li>`).join("")}
+        </ol>
+        <p class="small">${sourceNote(plan)}</p>
+      </div>
     </div>
     <div class="links">
       <button class="text-button" id="newPlan">Different workout</button>
-      ${done ? "" : `<button class="text-button" id="logOther">I did something else</button>`}
+      ${store.doneToday() ? "" : `<button class="text-button" id="logOther">I did something else</button>`}
       <button class="text-button" id="changeAnswers">Change my answers</button>
     </div>`;
 }
 
 function drawToday() {
+  if (!store.getProfile()) return;
   const count = store.getWorkouts().length;
   const done = store.doneToday();
   const view = getView();
-  const day = Math.min(GOAL, done ? count : count + 1);
   byId("today").innerHTML = `
     <div class="title-row">
-      <h1>${done ? `Day ${day} done` : `Day ${day}`}</h1>
+      <h1>${done ? `Day ${count} done` : `Day ${count + 1}`}</h1>
       <button class="ticket mini" data-go="prizes" aria-label="${plural(myTickets(), "ticket")}. Open the prize counter"><b>${myTickets()}</b></button>
     </div>
     ${view ? `
-      <button class="glass squad-strip" data-go="squad">
-        <span class="tank tiny" style="--fill:${view.trainedToday / view.members.length}"><span class="liquid"></span></span>
-        <span><b>${view.trainedToday} of ${view.members.length} in ${safe(view.name)}</b><span class="small soft">${squadMessage(view)}</span></span>
+      <button class="squad-strip" data-go="squad">
+        <b>${view.trainedToday} of ${view.members.length} in ${safe(view.name)} trained</b><span class="small">${squadMessage(view)}</span>
       </button>` : ""}
-    ${planCard()}`;
+    ${planTicket()}`;
+  byId("today").querySelectorAll("[data-figure]").forEach((place) => stillFigure(place, place.dataset.figure));
 }
+
+function start(plan) {
+  const rest = store.getRest() ?? plan.rest;
+  const askFirst = store.getProfile().stop === "I feel lazy";
+  startPlayer(newSession(plan, rest, askFirst), finishWorkout);
+}
+
+const actions = {
+  start: () => start(store.getPlan()),
+  startShort: () => start(shortVersion(store.getPlan())),
+  startAgain: () => start(store.getSession().plan),
+  continue: () => startPlayer(store.getSession(), finishWorkout),
+  newPlan: () => { store.saveSession(null); loadPlan(); },
+  changeAnswers,
+  logOther,
+};
 
 byId("today").addEventListener("click", (event) => {
   const button = event.target.closest("button");
   if (!button) return;
-  if (button.id === "start") startPlayer(store.getPlan(), (minutes) => finishWorkout(store.getPlan()?.title || "Workout", minutes));
-  if (button.id === "newPlan") loadPlan();
-  if (button.id === "changeAnswers") changeAnswers();
-  if (button.id === "logOther") logOther();
   if (button.dataset.go) showScreen(button.dataset.go);
+  else actions[button.id]?.();
+});
+
+byId("today").addEventListener("change", (event) => {
+  if (event.target.name !== "rest") return;
+  store.saveRest(Number(event.target.value));
+  // Update the minutes without drawing the whole screen again
+  byId("today").querySelector(".facts span:nth-child(2)").textContent = `${countMinutes(store.getPlan(), store.getRest())} min`;
 });
 
 // ---------- Logging a walk, a run or a game ----------
@@ -126,78 +205,14 @@ function logOther() {
     event.preventDefault();
     const answers = new FormData(event.target);
     closeSheet();
+    store.saveSession(null);
     finishWorkout(answers.get("title"), Number(answers.get("minutes")));
   });
 }
 
-// ---------- After a workout ----------
-async function finishWorkout(title, minutes) {
-  const first = store.addWorkout(title, minutes);
-  const party = byId("party");
-  const count = store.getWorkouts().length;
-  party.innerHTML = `
-    <div class="liquid"></div>
-    <div class="party-text">
-      <h1 tabindex="-1">${first ? `Day ${count} done` : "Extra one done"}</h1>
-      ${first ? `<div class="ticket"><b>+10</b><span>tickets</span></div>` : `<p>One workout a day counts, so this one was just for you.</p>`}
-      <p id="partySquad"></p>
-      <button class="button" id="partyMain">${store.getSquad() ? "See your squad" : "Bring a friend in"}</button>
-      <button class="text-button" id="partyClose">Back to Today</button>
-    </div>`;
-  party.hidden = false;
-  byId("app").inert = true;
-  party.querySelector("h1").focus({ preventScroll: true });
-  party.style.setProperty("--fill", 0);
-  requestAnimationFrame(() => requestAnimationFrame(() => party.style.setProperty("--fill", 0.92)));
-  if (first) setTimeout(() => burst(party.querySelector(".ticket")), 700);
-
-  const close = (screen) => {
-    party.hidden = true;
-    byId("app").inert = false;
-    changed();
-    showScreen(screen);
-  };
-  byId("partyMain").addEventListener("click", () => close("squad"));
-  byId("partyClose").addEventListener("click", () => close("today"));
-
-  await loadSquad(); // tells the squad about it
-  const view = getView();
-  if (view && byId("partySquad")) {
-    byId("partySquad").textContent = `${view.trainedToday} of ${view.members.length} in ${view.name} trained today. ${squadMessage(view)}`;
-  }
-}
-
-// ---------- Progress ----------
-function drawProgress() {
-  const workouts = store.getWorkouts();
-  const drops = Array.from({ length: GOAL }, (_, i) =>
-    `<i class="${i < workouts.length ? "full" : ""} ${i === workouts.length - 1 ? "last" : ""}"></i>`).join("");
-
-  // The last 7 days, oldest first
-  const week = [6, 5, 4, 3, 2, 1, 0].map((ago) => {
-    const day = store.daysAgo(ago);
-    const found = workouts.find((w) => w.day === day);
-    const name = new Date(`${day}T12:00`).toLocaleDateString("en-IN", { weekday: "short" });
-    return { name: ago === 0 ? "Today" : name, minutes: found ? found.minutes : 0 };
-  });
-  const most = Math.max(20, ...week.map((d) => d.minutes));
-  const total = week.reduce((sum, d) => sum + d.minutes, 0);
-
-  byId("progress").innerHTML = `
-    <h1>${plural(workouts.length, "day")} of ${GOAL}</h1>
-    <p class="soft">Miss a day? Your drops stay. Just add the next one.</p>
-    <div class="glass card"><div class="drops" role="img" aria-label="${workouts.length} of ${GOAL} days done">${drops}</div></div>
-    <h2>${total} min in the last 7 days</h2>
-    <div class="glass card week">${week.map((d) => `
-      <div><span>${d.minutes || ""}</span><i style="--fill:${d.minutes / most}"></i><small>${d.name}</small></div>`).join("")}</div>
-    ${workouts.length ? `<h2>Your workouts</h2>
-      <ul class="glass log">${workouts.slice(-10).reverse().map((w) => `
-        <li><b>${safe(w.title)}</b><span class="soft">${new Date(`${w.day}T12:00`).toLocaleDateString("en-IN", { day: "numeric", month: "short" })}, ${w.minutes} min</span></li>`).join("")}</ul>` : ""}
-    <p class="small soft">66 days is the average time to build a habit in one study. Yours may be shorter or longer.</p>`;
-}
-
 // ---------- Start ----------
 function drawAll() {
+  applyInUse();
   drawToday();
   drawSquad();
   drawPrizes();
@@ -212,19 +227,21 @@ async function followJoinLink() {
   try {
     await openInvite(code);
   } catch (error) {
-    openSheet("That invite didn't work", `<p class="soft">${safe(error.message)}</p><button class="button" data-close>OK</button>`);
+    openSheet("That invite didn't work", `<p>${safe(error.message)}</p><button class="button" data-close>OK</button>`);
   }
 }
 
 document.addEventListener("changed", drawAll);
 document.addEventListener("screen", (event) => {
   if (event.detail === "squad" || event.detail === "prizes") loadSquad();
+  if (event.detail === "progress") stampNewest();
 });
 document.querySelectorAll("#tabs button").forEach((button) => {
   button.addEventListener("click", () => showScreen(button.dataset.screen));
 });
 
 drawAll();
+loadPrizes();
 if (store.getProfile()) {
   showScreen("today");
   if (!store.getPlan()) loadPlan();

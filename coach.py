@@ -1,7 +1,8 @@
 # coach.py - makes today's workout.
 #
-# Gemini chooses the exercises. Our own code decides the timing and checks every move.
-# If Gemini is slow, down or over its limit, our backup plan from moves.py is used instead.
+# Gemini chooses exercises from our fixed list in moves.py and writes a short intro.
+# Our own code decides the timing, the body focus and what is safe.
+# If Gemini is slow, down or over its limit, our backup plan is used instead.
 import os
 import random
 import time
@@ -19,46 +20,28 @@ MODELS = ["gemini-3.5-flash-lite", "gemini-3.8-flash"]
 ALLOWED = {
     "minutes": [5, 10, 20],
     "level": ["Just starting", "Getting back into it", "Already active"],
-    "equipment": ["At home, no equipment", "At home, with dumbbells", "At the gym"],
+    "focus": ["Full body", "Upper body", "Legs", "Core"],
     "pain": ["Nothing", "Knees", "Back", "Shoulders"],
-}
-
-GEAR = {
-    "At home, no equipment": ["none"],
-    "At home, with dumbbells": ["none", "dumbbells"],
-    "At the gym": ["none", "gym"],
+    "stop": ["I get bored", "No time", "I feel lazy", "I have no one to do it with"],
 }
 
 # minutes: (how many moves, how many rounds, work seconds, rest seconds)
-HOME_TIMES = {5: (5, 1, 45, 15), 10: (5, 2, 45, 15), 20: (10, 2, 45, 15)}
-# Walking between machines takes time, so gym blocks are longer
-GYM_TIMES = {5: (3, 1, 75, 25), 10: (5, 1, 90, 30), 20: (10, 1, 90, 30)}
+TIMES = {5: (5, 1, 45, 15), 10: (5, 2, 45, 15), 20: (8, 2, 55, 20)}
+# People who get bored do more different moves and fewer repeats
+BORED_TIMES = {5: (5, 1, 45, 15), 10: (10, 1, 45, 15), 20: (10, 2, 45, 15)}
 
 # Beginners work 5 seconds less and rest 5 seconds more. Active people do the opposite.
 LEVEL_CHANGE = {"Just starting": -5, "Getting back into it": 0, "Already active": 5}
 
-# If one of these words is in a move's name, we do not give it to someone with that pain
-RISKY_WORDS = {
-    "Nothing": [],
-    "Knees": ["squat", "lunge", "jump", "burpee", "step-up", "step up", "kneel", "bird dog", "leg press", "wall sit", "climber"],
-    "Back": ["sit-up", "sit up", "crunch", "deadlift", "twist", "superman", "good morning", "row", "bridge", "swing"],
-    "Shoulders": ["push-up", "push up", "chest press", "floor press", "shoulder press", "bench press", "arm press", "plank", "dip", "burpee", "arm circle", "overhead", "raise the arms", "climber", "pulldown", "punch"],
-}
-TOO_HARD_FOR_BEGINNERS = ["burpee", "jump", "pistol", "handstand", "sprint", "climber"]
-EQUIPMENT_WORDS = ["dumbbell", "barbell", "kettlebell", "machine", "cable", "treadmill", "bench", "resistance band"]
+# If you trained one area yesterday, today moves on to the next one
+NEXT_FOCUS = {"Upper body": "Legs", "Legs": "Core", "Core": "Upper body"}
 
 
 # The shape Gemini's answer must have
-class Move(BaseModel):
-    name: str
-    how: str
-    easier: str
-
-
-class Workout(BaseModel):
+class Answer(BaseModel):
     title: str
     why: str
-    moves: list[Move]
+    exercise_ids: list[str]
 
 
 def clean_profile(data):
@@ -75,56 +58,82 @@ def clean_profile(data):
 
 def get_times(profile):
     """Our code does the timing, because AI often gets sums wrong."""
-    table = GYM_TIMES if profile["equipment"] == "At the gym" else HOME_TIMES
+    table = BORED_TIMES if profile["stop"] == "I get bored" else TIMES
     count, rounds, work, rest = table[profile["minutes"]]
     change = LEVEL_CHANGE[profile["level"]]
     return count, rounds, work + change, rest - change
 
 
-def is_safe(move, profile):
-    """Check one move against this person's pain, level and equipment."""
-    name = move["name"].lower()
-    text = name + " " + move["how"].lower()
-
-    if any(word in name for word in RISKY_WORDS[profile["pain"]]):
-        return False
-    if profile["level"] == "Just starting" and any(word in text for word in TOO_HARD_FOR_BEGINNERS):
-        return False
-    if profile["equipment"] == "At home, no equipment" and any(word in text for word in EQUIPMENT_WORDS):
-        return False
-    # Very short or very long text would look broken on a phone
-    return 3 <= len(move["name"]) <= 40 and 5 <= len(move["how"]) <= 160 and len(move["easier"]) <= 120
+def safe_ids(pain):
+    """Every exercise this person may do."""
+    return [id for id, move in MOVES.items() if pain not in move["avoid"]]
 
 
-def our_moves(profile):
-    """All moves from our list that suit this person, in a random order."""
-    gear = GEAR[profile["equipment"]]
-    good = [m for m in MOVES if m["gear"] in gear and profile["pain"] not in m["avoid"]]
-    random.shuffle(good)
-    # Gym or dumbbell moves go first, so people get what they asked for
-    good.sort(key=lambda m: m["gear"] == "none")
-    return [{"name": m["name"], "how": m["how"], "easier": m["easier"]} for m in good]
+def pick_focus(wanted, yesterday, pain):
+    """Choose today's focus. Returns the focus and the reason, if it is not the one they asked for."""
+    if wanted == "Full body":
+        return wanted, ""
+    focus, reason = wanted, ""
+    # Do not train the same area hard two days in a row
+    if wanted == yesterday:
+        focus, reason = NEXT_FOCUS[wanted], "rest"
+    # If this area hurts, we may have no safe moves for it
+    if not any(MOVES[id]["part"] == focus for id in safe_ids(pain)):
+        focus, reason = "Full body", "pain"
+    return focus, reason
 
 
-def ask_gemini(profile, count, recent):
-    """Ask Gemini for the moves. Raises an error if no model answers."""
+def build_list(suggested, focus, pain, count, recent):
+    """Turn suggestions into a list that follows all our rules.
+
+    1. Only exercises from our list that are safe for this person, with no repeats.
+    2. A gentle warm-up comes first.
+    3. At least half of the moves train today's focus, if we have enough of them.
+    4. Any gaps are filled from our own list, using ones they have not done lately."""
+    allowed = safe_ids(pain)
+    chosen = [id for id in dict.fromkeys(suggested) if id in allowed]
+
+    # Our own order for filling gaps: random, but recent ones go last
+    spare = [id for id in allowed if id not in chosen]
+    random.shuffle(spare)
+    spare.sort(key=lambda id: id in recent)
+
+    # 2. Warm-up first
+    warm = next((id for id in chosen + spare if MOVES[id]["warm"]), None)
+    others = [id for id in chosen if id != warm]
+    spare = [id for id in spare if id != warm]
+
+    # 3. Enough moves for today's focus. The warm-up does not count.
+    is_focus = lambda id: focus != "Full body" and MOVES[id]["part"] == focus
+    needed = count // 2 if focus != "Full body" else 0
+    on_focus = ([id for id in others if is_focus(id)] + [id for id in spare if is_focus(id)])[:max(needed, sum(map(is_focus, others)))]
+
+    # 4. Fill up to the right number, then keep the order we were given
+    rest = [id for id in others + spare if id not in on_focus]
+    picked = ([warm] + on_focus + rest)[:count]
+    return sorted(picked, key=lambda id: (id != warm, suggested.index(id) if id in suggested else 99))
+
+
+def ask_gemini(profile, focus, count, recent):
+    """Ask Gemini to choose. Raises an error if no model answers."""
+    menu = "\n".join(f"- {id}: {MOVES[id]['name']} ({MOVES[id]['part']})" for id in safe_ids(profile["pain"]))
     prompt = f"""You are a friendly, careful trainer for people who are new to exercise.
-Choose exactly {count} different exercises for one workout.
+Choose exactly {count} different exercises from this list for one home workout. Use only these ids:
+{menu}
 
 The person:
 - Level: {profile["level"]}
-- Place and equipment: {profile["equipment"]}
+- Today's focus: {focus}
 - Something hurts: {profile["pain"]}
+- What usually makes them stop: {profile["stop"]}
 
 Rules:
-- The first exercise is a gentle warm-up.
-- Every exercise can be done for about 45 seconds without counting.
-- Leave out anything that could strain the area that hurts.
-- With "At home, no equipment", use only the body, a wall, a chair or the floor.
-- name: 2 to 4 words. how: one or two short sentences in simple English. easier: one short sentence with an easier version.
-- title: 2 to 5 plain words. why: one friendly sentence, under 20 words, on why this suits them.
+- Start with march or side-steps as a warm-up.
+- Unless the focus is Full body, at least half of the exercises must train the focus.
+- Do not put two very similar exercises next to each other.
+- They did these last time, so choose others where you can: {", ".join(recent) or "none"}
+- title: 2 to 5 plain words. why: one friendly sentence, under 18 words, on why this suits them today.
 - Do not promise results and do not give medical advice.
-- They did these recently, so choose other ones where you can: {", ".join(recent) or "none"}
 """
     client = genai.Client(
         http_options=types.HttpOptions(timeout=12000, retry_options=types.HttpRetryOptions(attempts=1))
@@ -141,53 +150,40 @@ Rules:
                 contents=prompt,
                 config=types.GenerateContentConfig(
                     response_mime_type="application/json",
-                    response_schema=Workout,
+                    response_schema=Answer,
                 ),
             )
-            return Workout.model_validate_json(response.text).model_dump()
+            return Answer.model_validate_json(response.text)
         except Exception as error:
             print(model, "failed:", error)
             last_error = error
     raise last_error
 
 
-def make_plan(profile, recent):
+def make_plan(profile, recent, yesterday=None):
     """The main function. Always returns a full workout, with or without Gemini."""
     count, rounds, work, rest = get_times(profile)
-    spare = our_moves(profile)
+    focus, reason = pick_focus(profile["focus"], yesterday, profile["pain"])
 
     try:
         if not os.getenv("GEMINI_API_KEY"):
             raise RuntimeError("GEMINI_API_KEY is missing")
-        answer = ask_gemini(profile, count, recent)
-        source = "gemini"
-        title, why, suggested = answer["title"][:40], answer["why"][:160], answer["moves"]
+        answer = ask_gemini(profile, focus, count, recent)
+        source, title, why = "gemini", answer.title[:40], answer.why[:160]
+        suggested = answer.exercise_ids[:count]
     except Exception as error:
         print("Using the backup plan:", error)
-        source = "backup"
-        title = "Your easy win" if profile["level"] == "Just starting" else "Today's session"
-        why = "Picked from our own list to match your answers."
-        suggested = spare[:count]
+        source, title = "backup", "Your easy win" if profile["level"] == "Just starting" else "Today's session"
+        why = "Picked from our list to match your answers."
+        suggested = []
 
-    # Keep the moves that pass our checks and are not repeated
-    moves, names = [], set()
-    for move in suggested[:count]:
-        name = move["name"].lower()
-        if name not in names and is_safe(move, profile):
-            moves.append(move)
-            names.add(name)
-
-    # Fill any gaps from our own list
-    swapped = count - len(moves)
-    for move in spare:
-        if len(moves) == count:
-            break
-        if move["name"].lower() not in names:
-            moves.append(move)
-            names.add(move["name"].lower())
-
+    ids = build_list(suggested, focus, profile["pain"], count, recent)
     return {
-        "title": title, "why": why, "source": source, "swapped": swapped,
+        "title": title, "why": why, "source": source,
+        # How many of Gemini's choices we had to replace
+        "swapped": len([id for id in ids if id not in suggested]) if source == "gemini" else 0,
+        "focus": focus, "focusReason": reason,
         "minutes": profile["minutes"], "rounds": rounds, "work": work, "rest": rest,
-        "moves": moves,
+        "moves": [{"id": id, "name": MOVES[id]["name"], "part": MOVES[id]["part"],
+                   "steps": MOVES[id]["steps"], "easier": MOVES[id]["easier"]} for id in ids],
     }
