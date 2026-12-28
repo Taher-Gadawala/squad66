@@ -1,107 +1,124 @@
 <!DOCTYPE html>
 <html lang="en">
-
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#062a31">
+  <meta name="description" content="Short home workouts you do with friends for 66 days.">
   <title>Squad66</title>
+  <link rel="icon" href="/icon-192.png">
+  <link rel="apple-touch-icon" href="/icon-192.png">
+  <link rel="manifest" href="/manifest.json">
   <link rel="stylesheet" href="/style.css">
 </head>
-
 <body>
+  <!-- Icons. Each one is drawn once here and reused with <use href="#name"> -->
+  <svg class="icons" aria-hidden="true">
+    <symbol id="i-today" viewBox="0 0 24 24"><path d="M12 3c4 4.6 6.5 7.8 6.5 11.2A6.5 6.5 0 0 1 12 21a6.5 6.5 0 0 1-6.5-6.8C5.5 10.8 8 7.6 12 3z"/></symbol>
+    <symbol id="i-squad" viewBox="0 0 24 24"><circle cx="9" cy="8.5" r="3.5"/><path d="M2.5 20c.4-3.8 3-6 6.5-6s6.1 2.2 6.5 6"/><path d="M15.5 5.300a3.5 3.5 0 0 1 0 6.400M18 14.600c2 .9 3.2 2.7 3.5 5.4"/></symbol>
+    <symbol id="i-prizes" viewBox="0 0 24 24"><path d="M3 7h18v3.500a1.5 1.5 0 0 0 0 3V17H3v-3.500a1.5 1.5 0 0 0 0-3z"/><path d="M14.5 7.500v1.600M14.5 11.200v1.600M14.5 14.900v1.6"/></symbol>
+    <symbol id="i-progress" viewBox="0 0 24 24"><path d="M5 20v-6M12 20V4M19 20v-9"/></symbol>
+    <symbol id="i-cheer" viewBox="0 0 24 24"><path d="M7 11v9H4v-9zM7 11l4-7.500c1.6 0 2.6 1.2 2.3 2.800L12.7 9.500h5.600c1.3 0 2.2 1.2 1.9 2.400l-1.5 6.300A2.3 2.3 0 0 1 16.4 20H7"/></symbol>
+    <symbol id="i-close" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
+    <symbol id="i-pause" viewBox="0 0 24 24"><path d="M9 6v12M15 6v12"/></symbol>
+    <symbol id="i-play" viewBox="0 0 24 24"><path d="M8 5.500v13l10.5-6.500z"/></symbol>
+    <symbol id="i-skip" viewBox="0 0 24 24"><path d="M6 6v12l9-6zM18 6v12"/></symbol>
+  </svg>
+
   <!-- .phone is the whole app. On a laptop it is drawn as a phone screen. -->
   <div class="phone">
-    <header>
-      <h1>Squad66</h1>
-      <p>Show up together for 66 days</p>
-    </header>
+    <!-- Slow coloured lights behind everything. Glass needs something to blur. -->
+    <div class="lights" aria-hidden="true"><i></i><i></i><i></i></div>
 
-    <main>
-      <!-- One section per screen. app.js shows one and hides the others. -->
-      <!-- Setup: shown once, before the app knows anything about you -->
-      <section id="setup" class="screen" hidden>
-        <h2>Let's make this yours</h2>
-        <p class="hint">Four quick taps. You can change these later.</p>
+    <div id="app">
+      <main>
+        <!-- Setup: shown once, before the app knows anything about you -->
+        <section id="setup" class="screen" hidden>
+          <h1>Show up for 66 days, with friends.</h1>
+          <p id="setupIntro" class="soft">Four quick taps and you get a workout you can do right now.</p>
 
-        <form id="setupForm">
-          <fieldset>
-            <legend>How much time do you have?</legend>
-            <label><input type="radio" name="minutes" value="5"><span>5 min</span></label>
-            <label><input type="radio" name="minutes" value="10" checked><span>10 min</span></label>
-            <label><input type="radio" name="minutes" value="20"><span>20 min</span></label>
-          </fieldset>
+          <form id="setupForm">
+            <fieldset>
+              <legend>How much time do you have?</legend>
+              <label><input type="radio" name="minutes" value="5"><span>5 min</span></label>
+              <label><input type="radio" name="minutes" value="10" checked><span>10 min</span></label>
+              <label><input type="radio" name="minutes" value="20"><span>20 min</span></label>
+            </fieldset>
+            <fieldset>
+              <legend>How active are you these days?</legend>
+              <label><input type="radio" name="level" value="Just starting" checked><span>Just starting</span></label>
+              <label><input type="radio" name="level" value="Getting back into it"><span>Getting back into it</span></label>
+              <label><input type="radio" name="level" value="Already active"><span>Already active</span></label>
+            </fieldset>
+            <fieldset>
+              <legend>What will you use?</legend>
+              <label><input type="radio" name="equipment" value="At home, no equipment" checked><span>Home, no equipment</span></label>
+              <label><input type="radio" name="equipment" value="At home, with dumbbells"><span>Home, with dumbbells</span></label>
+              <label><input type="radio" name="equipment" value="At the gym"><span>Gym</span></label>
+            </fieldset>
+            <fieldset>
+              <legend>Does anything hurt?</legend>
+              <label><input type="radio" name="pain" value="Nothing" checked><span>Nothing</span></label>
+              <label><input type="radio" name="pain" value="Knees"><span>Knees</span></label>
+              <label><input type="radio" name="pain" value="Back"><span>Back</span></label>
+              <label><input type="radio" name="pain" value="Shoulders"><span>Shoulders</span></label>
+            </fieldset>
+            <p class="small soft">If you have an injury or a health condition, ask a doctor before you start.</p>
+            <button type="submit" class="button">Get my workout</button>
+          </form>
+        </section>
 
-          <fieldset>
-            <legend>How active are you these days?</legend>
-            <label><input type="radio" name="level" value="Just starting" checked><span>Just starting</span></label>
-            <label><input type="radio" name="level" value="Getting back into it"><span>Getting back into it</span></label>
-            <label><input type="radio" name="level" value="Already active"><span>Already active</span></label>
-          </fieldset>
+        <!-- The next four are filled in by JavaScript -->
+        <section id="today" class="screen" hidden></section>
+        <section id="squad" class="screen" hidden></section>
+        <section id="prizes" class="screen" hidden></section>
+        <section id="progress" class="screen" hidden></section>
+      </main>
 
-          <fieldset>
-            <legend>What will you use?</legend>
-            <label><input type="radio" name="equipment" value="At home, no equipment" checked><span>Home, no equipment</span></label>
-            <label><input type="radio" name="equipment" value="At home, with dumbbells"><span>Home, with dumbbells</span></label>
-            <label><input type="radio" name="equipment" value="At the gym"><span>Gym</span></label>
-          </fieldset>
+      <nav id="tabs" class="glass" aria-label="Main" hidden>
+        <b class="drop" aria-hidden="true"></b>
+        <button data-screen="today"><svg><use href="#i-today"/></svg>Today</button>
+        <button data-screen="squad"><svg><use href="#i-squad"/></svg>Squad</button>
+        <button data-screen="prizes"><svg><use href="#i-prizes"/></svg>Prizes</button>
+        <button data-screen="progress"><svg><use href="#i-progress"/></svg>Progress</button>
+      </nav>
+    </div>
 
-          <fieldset>
-            <legend>Does anything hurt?</legend>
-            <label><input type="radio" name="pain" value="Nothing" checked><span>Nothing</span></label>
-            <label><input type="radio" name="pain" value="Knees"><span>Knees</span></label>
-            <label><input type="radio" name="pain" value="Back"><span>Back</span></label>
-            <label><input type="radio" name="pain" value="Shoulders"><span>Shoulders</span></label>
-          </fieldset>
-
-          <p class="hint">If you have an injury or a health condition, ask a doctor before you start.</p>
-          <button type="submit" class="main-button">Save my answers</button>
-        </form>
-      </section>
-
-      <section id="today" class="screen" hidden>
-        <h2>Today</h2>
-        <div class="card">
-          <h3 id="workoutTitle">Just 10 minutes today</h3>
-          <p id="workoutInfo">At home, no equipment, any time you like.</p>
-          <button id="doneButton" class="main-button">Mark today done</button>
+    <!-- The workout timer. The liquid rises while you work and drains while you rest. -->
+    <section id="player" class="cover" aria-label="Workout" hidden>
+      <div class="liquid"></div>
+      <div id="segments" aria-hidden="true"></div>
+      <div class="player-top">
+        <p id="playerPhase"></p>
+        <button id="playerClose" class="round" aria-label="Stop workout"><svg><use href="#i-close"/></svg></button>
+      </div>
+      <div class="player-middle">
+        <p id="playerTime" role="timer"></p>
+        <h2 id="playerName" aria-live="polite"></h2>
+        <p id="playerHow"></p>
+        <button id="playerEasier" class="chip"></button>
+      </div>
+      <div class="player-bottom">
+        <p id="playerNext"></p>
+        <div>
+          <button id="playerPause" class="round big" aria-label="Pause"><svg><use href="#i-pause"/></svg></button>
+          <button id="playerSkip" class="round" aria-label="Skip to next"><svg><use href="#i-skip"/></svg></button>
         </div>
-        <button id="changeAnswers" class="link-button">Change my answers</button>
-      </section>
+      </div>
+    </section>
 
-      <section id="squad" class="screen" hidden>
-        <h2>Squad</h2>
-        <div class="card">
-          <h3>Train apart, count together</h3>
-          <p>Everyone does their own workout, any time today. Your friends will show up here.</p>
-        </div>
-      </section>
+    <!-- Shown after a workout -->
+    <section id="party" class="cover" aria-label="Workout done" hidden></section>
 
-      <section id="prizes" class="screen" hidden>
-        <h2>Prizes</h2>
-        <div class="card">
-          <p>Finish workouts to earn tickets. Your squad picks the prizes.</p>
-        </div>
-      </section>
+    <!-- One pop-up sheet, reused for joining, inviting, logging and editing -->
+    <div id="sheetWrap" hidden>
+      <div id="sheetShade"></div>
+      <div id="sheet" class="glass" role="dialog" aria-modal="true" aria-labelledby="sheetTitle"></div>
+    </div>
 
-      <section id="progress" class="screen" hidden>
-        <h2>Progress</h2>
-        <div class="card">
-          <p>Days done</p>
-          <p id="daysDone" class="big-number">0</p>
-          <p>out of 66</p>
-        </div>
-      </section>
-    </main>
-
-    <nav id="tabs" hidden>
-      <button data-screen="today" class="active">Today</button>
-      <button data-screen="squad">Squad</button>
-      <button data-screen="prizes">Prizes</button>
-      <button data-screen="progress">Progress</button>
-    </nav>
+    <p id="toast" role="status"></p>
   </div>
 
-  <script src="/app.js"></script>
+  <script type="module" src="/js/app.js"></script>
 </body>
-
 </html>

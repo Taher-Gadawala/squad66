@@ -1,0 +1,322 @@
+# squad.py - everything about squads: joining, the feed, cheers, tickets and prizes.
+#
+# The top half is plain rules with no database, so it is easy to test and explain.
+# The bottom half reads and writes the Supabase tables from schema.sql.
+import os
+import secrets
+import uuid
+from datetime import date, datetime, timedelta, timezone
+
+from postgrest.exceptions import APIError
+from supabase import create_client
+
+TICKETS_PER_WORKOUT = 10
+SQUAD_BONUS = 5          # extra, for everyone who trained on a day that counted
+MAX_MEMBERS = 8
+GOAL_DAYS = 66
+
+DEFAULT_PRIZES = [
+    {"name": "Pick the workout playlist", "cost": 30},
+    {"name": "Squad buys you chai", "cost": 60},
+    {"name": "Choose the weekend plan", "cost": 120},
+]
+
+# No 0, O, 1, I or L, because they are easy to mix up when typing
+CODE_LETTERS = "ABCDEFGHJKMNPQRSTUVWXYZ23456789"
+
+
+class SquadError(Exception):
+    """A problem we can explain to the user. status is the HTTP status code."""
+
+    def __init__(self, message, status=400):
+        super().__init__(message)
+        self.message = message
+        self.status = status
+
+
+# ---------- Rules (no database here) ----------
+
+def people_needed(member_count):
+    """At least half the squad, rounded up. 2 people -> 1, 3 -> 2, 4 -> 2, 5 -> 3."""
+    return (member_count + 1) // 2
+
+
+def day_counts(day, members, trained_on):
+    """Did at least half of the people who were in the squad that day train?"""
+    in_squad = [m for m in members if m["joined_day"] <= day]
+    return bool(in_squad) and len(trained_on.get(day, set())) >= people_needed(len(in_squad))
+
+
+def squad_streak(today, members, trained_on):
+    """Count backwards from today until we find a day that did not count."""
+    streak = 0
+    day = today
+    # Today is not over yet, so an unfinished today does not break the streak
+    if not day_counts(day.isoformat(), members, trained_on):
+        day -= timedelta(days=1)
+    while day_counts(day.isoformat(), members, trained_on):
+        streak += 1
+        day -= timedelta(days=1)
+    return streak
+
+
+def build_view(squad, members, activities, cheers, me_id, today):
+    """Turn rows from the database into exactly what the app shows."""
+    # trained_on = {"2026-12-28": {1, 4}} means members 1 and 4 trained that day
+    trained_on = {}
+    for a in activities:
+        if a["kind"] == "workout":
+            trained_on.setdefault(a["day"], set()).add(a["member_id"])
+    good_days = {day for day in trained_on if day_counts(day, members, trained_on)}
+
+    people = []
+    for m in members:
+        days = {day for day, ids in trained_on.items() if m["id"] in ids}
+        spent = sum(a["cost"] for a in activities if a["member_id"] == m["id"] and a["kind"] == "prize")
+        earned = m["start_tickets"] + TICKETS_PER_WORKOUT * len(days) + SQUAD_BONUS * len(days & good_days)
+        people.append({
+            "id": m["id"], "name": m["name"], "you": m["id"] == me_id, "days": len(days),
+            "doneToday": today.isoformat() in days, "tickets": earned - spent,
+        })
+
+    names = {m["id"]: m["name"] for m in members}
+    feed = []
+    for a in sorted(activities, key=lambda a: a["created_at"], reverse=True)[:20]:
+        fans = [c["member_id"] for c in cheers if c["activity_id"] == a["id"]]
+        feed.append({
+            "id": a["id"], "name": names[a["member_id"]], "you": a["member_id"] == me_id,
+            "kind": a["kind"], "title": a["title"], "minutes": a["minutes"], "day": a["day"],
+            "cheers": len(fans), "cheered": me_id in fans,
+        })
+
+    return {
+        "code": squad["code"], "name": squad["name"], "prizes": squad["prizes"],
+        "members": people, "feed": feed,
+        "streak": squad_streak(today, members, trained_on),
+        "trainedToday": len(trained_on.get(today.isoformat(), set())),
+        "needed": people_needed(len(members)),
+    }
+
+
+def demo_view(name, done, start_tickets, today):
+    """A made-up squad, so anyone can look around without friends or a database."""
+    def back(n):
+        return (today - timedelta(days=n)).isoformat()
+
+    members = [
+        {"id": 1, "name": name, "start_tickets": start_tickets, "joined_day": back(0)},
+        {"id": 2, "name": "Aisha", "start_tickets": 0, "joined_day": back(9)},
+        {"id": 3, "name": "Rohan", "start_tickets": 0, "joined_day": back(9)},
+        {"id": 4, "name": "Meera", "start_tickets": 0, "joined_day": back(9)},
+    ]
+    log = [(2, 0, "Morning yoga", 20), (3, 1, "Evening run", 25), (4, 1, "Home workout", 10),
+           (2, 2, "Home workout", 10), (4, 2, "Walk", 30), (2, 3, "Home workout", 10),
+           (3, 3, "Football", 45), (2, 4, "Morning yoga", 20), (4, 4, "Home workout", 10)]
+    activities = [
+        {"id": i, "member_id": who, "kind": "workout", "title": title, "minutes": minutes, "cost": 0,
+         "day": back(ago), "created_at": back(ago) + f"T{20 - i:02}"}
+        for i, (who, ago, title, minutes) in enumerate(log)
+    ]
+    if done:
+        activities.append({"id": 100, "member_id": 1, "kind": "workout", "title": "Home workout",
+                           "minutes": 10, "cost": 0, "day": back(0), "created_at": back(0) + "T23"})
+    cheers = [{"activity_id": 0, "member_id": 3}, {"activity_id": 0, "member_id": 4}, {"activity_id": 1, "member_id": 2}]
+    view = build_view({"code": "DEMO", "name": "Demo squad", "prizes": DEFAULT_PRIZES},
+                      members, activities, cheers, 1, today)
+    view["demo"] = True
+    return view
+
+
+# ---------- Checking what people send us ----------
+
+def clean_text(value, limit, label):
+    """Remove extra spaces and check the length."""
+    text = " ".join(str(value or "").split())
+    if not text:
+        raise SquadError(f"Add {label}.")
+    return text[:limit]
+
+
+def clean_number(value, low, high):
+    """Turn value into a whole number between low and high."""
+    try:
+        return max(low, min(high, int(value)))
+    except (TypeError, ValueError):
+        return low
+
+
+def clean_day(value):
+    """The phone sends its own date, because midnight is different around the world."""
+    try:
+        day = date.fromisoformat(str(value))
+    except ValueError:
+        raise SquadError("That date doesn't look right.")
+    # No place on Earth is more than one day away from the UTC date
+    if abs((day - datetime.now(timezone.utc).date()).days) > 1:
+        raise SquadError("Check the date on your phone.")
+    return day
+
+
+def clean_prizes(value):
+    if not isinstance(value, list) or not 1 <= len(value) <= 5 or not all(isinstance(p, dict) for p in value):
+        raise SquadError("Add between 1 and 5 prizes.")
+    return [{"name": clean_text(p.get("name"), 40, "a name for every prize"),
+             "cost": clean_number(p.get("cost"), 10, 990)} for p in value]
+
+
+# ---------- Database ----------
+
+def db():
+    """Connect to Supabase with the secret key. The key stays on the server."""
+    url, key = os.getenv("SUPABASE_URL"), os.getenv("SUPABASE_SECRET_KEY")
+    if not url or not key:
+        raise SquadError("Real squads aren't switched on yet. You can look around the demo squad.", 503)
+    return create_client(url, key)
+
+
+def find_squad(d, code):
+    rows = d.table("squads").select("*").eq("code", str(code).upper()).execute().data
+    if not rows:
+        raise SquadError("No squad has that code. Check it with your friend.", 404)
+    return rows[0]
+
+
+def find_me(d, code, secret):
+    """The secret proves who you are, so nobody can post as you."""
+    try:
+        secret = str(uuid.UUID(str(secret)))
+    except ValueError:
+        raise SquadError("You're not in this squad on this phone.", 403)
+    rows = d.table("members").select("*").eq("squad_code", str(code).upper()).eq("secret", secret).execute().data
+    if not rows:
+        raise SquadError("You're not in this squad on this phone.", 403)
+    return rows[0]
+
+
+def load_view(d, code, me_id, today):
+    """Read the four tables and build the view."""
+    squad = find_squad(d, code)
+    code = squad["code"]
+    members = d.table("members").select("id,name,start_tickets,joined_day").eq("squad_code", code).order("id").execute().data
+    activities = d.table("activities").select("*").eq("squad_code", code).order("id", desc=True).execute().data
+    newest = [a["id"] for a in activities[:20]]
+    cheers = d.table("cheers").select("*").in_("activity_id", newest).execute().data if newest else []
+    return build_view(squad, members, activities, cheers, me_id, today)
+
+
+def add_member(d, code, name, tickets, day):
+    row = {"squad_code": code, "name": name, "start_tickets": clean_number(tickets, 0, TICKETS_PER_WORKOUT * GOAL_DAYS),
+           "joined_day": day.isoformat()}
+    return d.table("members").insert(row).execute().data[0]
+
+
+def create(data):
+    day = clean_day(data.get("day"))
+    squad_name = clean_text(data.get("squadName"), 24, "a squad name")
+    my_name = clean_text(data.get("name"), 16, "your name")
+    d = db()
+    code = "".join(secrets.choice(CODE_LETTERS) for _ in range(6))
+    d.table("squads").insert({"code": code, "name": squad_name, "prizes": DEFAULT_PRIZES}).execute()
+    me = add_member(d, code, my_name, data.get("tickets"), day)
+    return {"secret": me["secret"], "view": load_view(d, code, me["id"], day)}
+
+
+def join(code, data):
+    day = clean_day(data.get("day"))
+    my_name = clean_text(data.get("name"), 16, "your name")
+    d = db()
+    squad = find_squad(d, code)
+    members = d.table("members").select("name").eq("squad_code", squad["code"]).execute().data
+    if len(members) >= MAX_MEMBERS:
+        raise SquadError(f"This squad is full. The limit is {MAX_MEMBERS} people.")
+    if my_name.lower() in [m["name"].lower() for m in members]:
+        raise SquadError("Someone in this squad already uses that name. Try another one.")
+    me = add_member(d, squad["code"], my_name, data.get("tickets"), day)
+    return {"secret": me["secret"], "view": load_view(d, squad["code"], me["id"], day)}
+
+
+def invite(code):
+    """What a friend sees before joining: the name and size of the squad, nothing more."""
+    d = db()
+    squad = find_squad(d, code)
+    members = d.table("members").select("id").eq("squad_code", squad["code"]).execute().data
+    return {"code": squad["code"], "name": squad["name"], "size": len(members)}
+
+
+def view(code, secret, day):
+    d = db()
+    return load_view(d, code, find_me(d, code, secret)["id"], clean_day(day))
+
+
+def checkin(code, secret, data):
+    """Save today's workout. Doing it twice in one day changes nothing."""
+    day = clean_day(data.get("day"))
+    d = db()
+    me = find_me(d, code, secret)
+    done = d.table("activities").select("id").eq("member_id", me["id"]).eq("day", day.isoformat()).eq("kind", "workout").execute().data
+    if not done:
+        row = {
+            "squad_code": me["squad_code"], "member_id": me["id"], "kind": "workout",
+            "title": clean_text(data.get("title"), 40, "a title"),
+            "minutes": clean_number(data.get("minutes"), 1, 300), "day": day.isoformat(),
+        }
+        try:
+            d.table("activities").insert(row).execute()
+        except APIError as error:
+            # 23505 means "already exists": a double tap got here first, so all is well
+            if error.code != "23505":
+                raise
+    return load_view(d, code, me["id"], day)
+
+
+def cheer(code, secret, data):
+    """Cheer an activity, or take the cheer back."""
+    day = clean_day(data.get("day"))
+    d = db()
+    me = find_me(d, code, secret)
+    activity_id = clean_number(data.get("activityId"), 0, 10**12)
+    found = d.table("activities").select("id").eq("id", activity_id).eq("squad_code", me["squad_code"]).execute().data
+    if not found:
+        raise SquadError("That activity is gone.", 404)
+    row = {"activity_id": activity_id, "member_id": me["id"]}
+    if d.table("cheers").select("*").match(row).execute().data:
+        d.table("cheers").delete().match(row).execute()
+    else:
+        d.table("cheers").insert(row).execute()
+    return load_view(d, code, me["id"], day)
+
+
+def claim(code, secret, data):
+    """Spend tickets on a prize. The server checks the price, not the phone."""
+    day = clean_day(data.get("day"))
+    d = db()
+    me = find_me(d, code, secret)
+    now = load_view(d, code, me["id"], day)
+    prize = next((p for p in now["prizes"] if p["name"] == data.get("prize")), None)
+    if not prize:
+        raise SquadError("That prize has changed. Pick again.")
+    mine = next(m for m in now["members"] if m["you"])
+    if mine["tickets"] < prize["cost"]:
+        raise SquadError(f"You need {prize['cost'] - mine['tickets']} more tickets for that.")
+    d.table("activities").insert({
+        "squad_code": me["squad_code"], "member_id": me["id"], "kind": "prize",
+        "title": prize["name"], "cost": prize["cost"], "day": day.isoformat(),
+    }).execute()
+    return load_view(d, code, me["id"], day)
+
+
+def set_prizes(code, secret, data):
+    day = clean_day(data.get("day"))
+    prizes = clean_prizes(data.get("prizes"))
+    d = db()
+    me = find_me(d, code, secret)
+    d.table("squads").update({"prizes": prizes}).eq("code", me["squad_code"]).execute()
+    return load_view(d, code, me["id"], day)
+
+
+def leave(code, secret):
+    """Remove this person, and their activities, from the squad."""
+    d = db()
+    me = find_me(d, code, secret)
+    d.table("members").delete().eq("id", me["id"]).execute()
+    return {"left": True}
