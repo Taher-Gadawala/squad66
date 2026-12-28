@@ -6,12 +6,12 @@ import { getView, startSquad } from "./squad.js";
 
 const GOAL = 66;
 
-// What we say about the day out depends on the squad
+// What we say about the road trip depends on the squad
 function megaText() {
   const view = getView();
-  if (!view) return { won: false, text: "Finish the next round with a squad to win the MEGA prize: a day out together." };
+  if (!view) return { won: false, text: "Finish the next round with a squad to win the MEGA prize: a road trip together." };
   if (view.squadDays >= GOAL) return { won: true, text: `${view.name} finished 66 squad days. Pick a date and go somewhere together.` };
-  return { won: false, text: `${view.name} has ${view.squadDays} of 66 squad days. The day out unlocks at 66.` };
+  return { won: false, text: `${view.name} has ${view.squadDays} of 66 squad days. The road trip unlocks at 66.` };
 }
 
 export function openFinish() {
@@ -28,7 +28,7 @@ export function openFinish() {
       <div><dt>Best streak</dt><dd>${plural(store.bestStreak(), "day")}</dd></div>
       <div><dt>Minutes</dt><dd>${minutes}</dd></div>
     </dl>
-    <div class="mega ${mega.won ? "won" : ""}"><b>${mega.won ? "MEGA prize unlocked: squad day out" : "MEGA prize: squad day out"}</b><p>${safe(mega.text)}</p></div>
+    <div class="mega ${mega.won ? "won" : ""}"><b>${mega.won ? "MEGA prize unlocked: squad road trip" : "MEGA prize: squad road trip"}</b><p>${safe(mega.text)}</p></div>
     <button class="button" id="nextRound">Start Round ${round + 1}</button>
     <p class="small soft">You keep this card, your tickets and your squad.</p>
     ${getView() ? "" : `<button class="text-button" id="finishSquad">Start a squad first</button>`}

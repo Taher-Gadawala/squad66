@@ -15,7 +15,7 @@ You get a short home workout with a moving picture for every exercise. Finish it
 - **Guided workout:** one exercise at a time with an animation, three steps, an easier version, a timer, Back, Pause and Next. You choose your own rest time. Leave at any point and continue later that day.
 - **Tickets:** 10 for each day you train, plus 5 when the day counts for your squad.
 - **Prizes, for your card:** new stamps, ticket colours, a secret look and a weekly streak saver unlock straight away.
-- **Prizes, from your friends:** chai, samosa, ice cream, burger or a movie ticket. A friend buys it, then taps Given. The mega prize, a squad day out, unlocks after 66 squad days.
+- **Prizes, from your friends:** chai, samosa, ice cream, burger or a movie ticket. A friend buys it, then taps Given. The mega prize, a squad road trip, unlocks after 66 squad days.
 - **Looks:** Water, Gola (bright, made for sunlight) and Arcade are free. The last one is a secret until you win it. Each look has its own picture that fills up as you work out and as your squad trains: a tub, a gola, a capsule machine and one more.
 - **After day 66:** a finish screen with your numbers, then Round 2 with a new card. Your old card, tickets and squad stay.
 - **Squad:** share a join link. Everyone trains at any time of the day, and the day counts when at least half the squad shows up.

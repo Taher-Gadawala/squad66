@@ -34,7 +34,7 @@ PRIZES = [
     {"id": "icecream", "kind": "friend", "name": "Ice cream", "cost": 160, "about": "One scoop. Two if they're nice."},
     {"id": "burger", "kind": "friend", "name": "Burger or pizza", "cost": 250, "about": "Your choice of the two."},
     {"id": "movie", "kind": "friend", "name": "Movie ticket", "cost": 400, "about": "You pick the film."},
-    {"id": "mega", "kind": "mega", "name": "MEGA: squad day out", "cost": 0, "about": "Not for sale. Unlocks when your squad finishes 66 days."},
+    {"id": "mega", "kind": "mega", "name": "MEGA: squad road trip", "cost": 0, "about": "Not for sale. Unlocks when your squad finishes 66 days."},
 ]
 SAVER_DAYS = 7        # days between two streak savers
 APP_NAME = "Squad66"  # saved as the giver when the app itself gives the prize
@@ -145,7 +145,7 @@ def build_view(squad, members, activities, cheers, me_id, today):
         "streak": squad_streak(today, members, trained_on, saved),
         "canSave": can_save(today, members, trained_on, saved),
         "nextSaver": next_saver(today, saved),
-        # Every day that counted, in a row or not. 66 of them win the day out
+        # Every day that counted, in a row or not. 66 of them win the road trip
         "squadDays": len(good_days | saved),
         "trainedToday": len(trained_on.get(today.isoformat(), set())),
         "needed": people_needed(len(members)),
