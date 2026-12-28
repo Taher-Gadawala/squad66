@@ -77,6 +77,11 @@
 [data-look="look-secret"] .stub .button:not(.quiet) { background: #14162a; color: #fff; animation: none; }
 [data-look="look-secret"] .counter .pic { background: var(--foil); }
 @keyframes foil { to { background-position: -300% 0; } }
+/* Mint tickets in the hologram look: the same shine, in greens */
+.phone[data-look="look-secret"][data-paper="paper-mint"] {
+  --mint-foil: linear-gradient(90deg, #7df0b8, #d4ffe6 20%, #8ff5e0 42%, #e6ffd1 62%, #6fe8b0 82%, #7df0b8) 0 0 / 300% 100%;
+}
+.phone[data-look="look-secret"][data-paper="paper-mint"] :is(.ticket, .strip i, .stubs .done) { background: var(--mint-foil); }
 
 * { box-sizing: border-box; margin: 0; }
 /* Without this line, display:flex and display:grid would override the hidden attribute */
