@@ -1,9 +1,13 @@
 // store.js - everything saved on this phone.
 // localStorage only holds text, so JSON turns our lists and objects into text and back.
 
+// Test mode (?test in the link) saves under different names, so it never touches your real card
+export const TESTING = new URLSearchParams(location.search).has("test");
+const PREFIX = TESTING ? "test:" : "";
+
 function read(key, fallback) {
   try {
-    return JSON.parse(localStorage.getItem(key)) ?? fallback;
+    return JSON.parse(localStorage.getItem(PREFIX + key)) ?? fallback;
   } catch {
     return fallback; // storage is blocked or the text is broken
   }
@@ -11,7 +15,7 @@ function read(key, fallback) {
 
 function write(key, value) {
   try {
-    localStorage.setItem(key, JSON.stringify(value));
+    localStorage.setItem(PREFIX + key, JSON.stringify(value));
   } catch {
     // Storage is full or blocked. The app still works until the page is closed.
   }
@@ -19,15 +23,16 @@ function write(key, value) {
 
 // ---------- Dates ----------
 // Dates are saved like "2026-12-28", in the user's own time zone
-export function dayText(date = new Date()) {
-  return date.toLocaleDateString("en-CA");
-}
+const asText = (date) => date.toLocaleDateString("en-CA");
 
 export function daysAgo(count) {
   const date = new Date();
-  date.setDate(date.getDate() - count);
-  return dayText(date);
+  // Test mode can move "today" forward. Normally testDays is not there, so this adds 0
+  date.setDate(date.getDate() - count + (TESTING ? read("testDays", 0) : 0));
+  return asText(date);
 }
+
+export const dayText = () => daysAgo(0);
 
 // ---------- Setup answers ----------
 export function getProfile() {
@@ -54,6 +59,36 @@ export function addWorkout(title, minutes, focus) {
   if (doneToday()) return false;
   write("workouts", [...getWorkouts(), { day: dayText(), title, minutes, focus }]);
   return true;
+}
+
+// The longest run of days in a row
+export function bestStreak() {
+  let best = 0, run = 0, before = null;
+  for (const { day } of getWorkouts()) {
+    // Noon keeps this right even when the clocks change
+    const gap = before && Math.round((new Date(`${day}T12:00`) - new Date(`${before}T12:00`)) / 86400000);
+    run = gap === 1 ? run + 1 : 1;
+    best = Math.max(best, run);
+    before = day;
+  }
+  return best;
+}
+
+// ---------- Cards: 66 days each ----------
+// Round 1 is workouts 1 to 66, round 2 is workouts 67 to 132, and so on.
+// We only save which round you are on. The workouts themselves are never deleted.
+const GOAL = 66;
+
+export const getCardWorkouts = (round) => getWorkouts().slice((round - 1) * GOAL, round * GOAL);
+
+export function getCard() {
+  const round = read("round", 1);
+  const done = getCardWorkouts(round).length;
+  return { round, done, finished: done >= GOAL };
+}
+
+export function startNextRound() {
+  if (getCard().finished) write("round", getCard().round + 1);
 }
 
 // ---------- Today's plan ----------
@@ -101,12 +136,12 @@ export function owns(id) {
 // Tickets when you are not in a squad. In a squad, the server counts them.
 export function soloTickets() {
   const spent = getBought().reduce((sum, prize) => sum + prize.cost, 0);
-  return Math.max(0, getWorkouts().length * 10 - spent);
+  return Math.max(0, getWorkouts().length * 10 - spent) + (TESTING ? read("testTickets", 0) : 0);
 }
 
 // ---------- How the app looks ----------
-// Water, light and arcade are free. The secret look has to be unlocked.
-export const FREE_LOOKS = ["look-water", "look-light", "look-arcade"];
+// Water, gola and arcade are free. The secret look has to be unlocked.
+export const FREE_LOOKS = ["look-water", "look-gola", "look-arcade"];
 
 // What is switched on: { look: "look-water", stamp: "stamp-star", paper: "paper-mint" }
 export function getInUse() {
@@ -125,4 +160,26 @@ export function toggleInUse(id) {
   const inUse = getInUse();
   inUse[kind] = inUse[kind] === id ? null : id;
   write("inUse", inUse);
+}
+
+// ---------- Test mode only ----------
+export const moveDays = (count) => write("testDays", read("testDays", 0) + count);
+export const addTestTickets = (count) => write("testTickets", read("testTickets", 0) + count);
+
+// Fill the card with pretend workouts, ending yesterday. Two gaps make the streak look real.
+export function fakeWorkouts(count) {
+  const focus = ["Full body", "Legs", "Core", "Upper body"];
+  const list = Array.from({ length: count }, (_, i) => {
+    const gap = i < 12 ? 2 : i < 30 ? 1 : 0;
+    return { day: daysAgo(count - i + gap), title: "Home workout", minutes: 5 + (i * 7) % 16, focus: focus[i % 4] };
+  });
+  write("workouts", list);
+  write("round", 1);
+  write("session", null);
+}
+
+export function clearTest() {
+  for (const key of Object.keys(localStorage)) {
+    if (key.startsWith("test:")) localStorage.removeItem(key);
+  }
 }

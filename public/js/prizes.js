@@ -22,14 +22,14 @@ export function applyInUse() {
   phone.dataset.paper = paper || "";
   phone.dataset.look = look;
   // The bar at the very top of the phone matches too
-  const top = { "look-water": "#0b434b", "look-light": "#ecf9f7", "look-arcade": "#2b41d8", "look-secret": "#0b0c15" };
+  const top = { "look-water": "#0b434b", "look-gola": "#ffe9d6", "look-arcade": "#2b41d8", "look-secret": "#0b0c15" };
   document.querySelector("meta[name=theme-color]").content = top[look];
 }
 
 // The look picker. Three are free, and the secret one stays hidden until it is unlocked.
 export function chooseLook() {
   const { look } = store.getInUse();
-  const names = { "look-water": "Water", "look-light": "Light", "look-arcade": "Arcade", "look-secret": "Hologram" };
+  const names = { "look-water": "Water", "look-gola": "Gola", "look-arcade": "Arcade", "look-secret": "Hologram" };
   const secretOpen = store.owns("look-secret");
   const choices = Object.entries(names).map(([id, name]) => {
     const locked = id === "look-secret" && !secretOpen;
@@ -53,10 +53,27 @@ function picture(id) {
   if (id.startsWith("stamp")) return `<i class="pic"><svg class="stamp"><use href="#${id}"/></svg></i>`;
   if (id === "paper-mint") return `<i class="pic"><i class="tiny-ticket mint"></i><i class="tiny-ticket mint"></i></i>`;
   if (id === "look-secret") return `<i class="pic secret">?</i>`;
-  return `<i class="pic">${icon(id)}</i>`;
+  return `<i class="pic ${id === "mega" ? "mega-pic" : ""}">${icon(id)}</i>`;
+}
+
+const GOAL = 66;
+
+// The mega prize is not for sale. It shows how far the squad is.
+function megaRow(prize) {
+  const view = getView();
+  const days = view ? view.squadDays : 0;
+  const won = days >= GOAL;
+  return `
+    <li class="mega-row ${won ? "won" : ""}">${picture(prize.id)}
+      <div><h3>${safe(prize.name)}</h3>
+        <p class="small">${won ? "Unlocked. Pick a date and go somewhere together." : safe(prize.about)}</p>
+        <i class="mega-bar" style="--fill:${Math.min(1, days / GOAL)}"></i>
+        <p class="small cost">${!view ? "Needs a squad" : won ? "Yours" : `${days} of ${GOAL} squad days`}</p></div>
+    </li>`;
 }
 
 function prizeRow(prize) {
+  if (prize.kind === "mega") return megaRow(prize);
   const tickets = myTickets();
   const mine = prize.kind === "app" && store.owns(prize.id);
   let action;
@@ -80,16 +97,18 @@ export function drawPrizes() {
   const view = getView();
   const tickets = myTickets();
   // Things a friend still has to give, plus your last few that were given
-  const claims = (view?.claims || []).filter((c) => c.title === "Chai from a friend" && (!c.givenBy || c.you)).slice(0, 4);
+  const claims = (view?.claims || []).filter((c) => !c.givenBy || (c.you && c.givenBy !== "Squad66")).slice(0, 4);
+  const group = (...kinds) => menu.filter((prize) => kinds.includes(prize.kind)).map(prizeRow).join("");
   byId("prizes").innerHTML = `
     <h1>Prize counter</h1>
-    <p class="soft">Work out, get tickets, swap them here. Prizes unlock straight away.</p>
+    <p class="soft">Work out, get tickets, swap them here.</p>
     <p class="ticket"><b>${tickets}</b><span>${tickets === 1 ? "ticket" : "tickets"}</span></p>
     <p class="soft small center">10 for each day you train. 5 more when the day counts for your squad.</p>
-    ${claims.length ? `<h2>Waiting to be given</h2><ul class="sheet-paper claims">${claims.map((c) => `
+    ${claims.length ? `<h2>Treats your squad owes</h2><ul class="sheet-paper claims">${claims.map((c) => `
       <li><p><b>${c.you ? "" : `${safe(c.name)}: `}${safe(c.title)}</b><span class="small">${claimStatus(c)}</span></p>${givenButton(c)}</li>`).join("")}</ul>` : ""}
     ${menu.length
-      ? `<ul class="counter">${menu.map(prizeRow).join("")}</ul>`
+      ? `<h2>For your card</h2><p class="soft">The app unlocks these straight away.</p><ul class="counter">${group("app", "saver")}</ul>
+        <h2>From your friends</h2><p class="soft">A friend buys it, then taps Given.</p><ul class="counter">${group("friend", "mega")}</ul>`
       : `<p class="soft">The prizes didn't load. Check your internet and open this tab again.</p>`}`;
 }
 
@@ -108,6 +127,13 @@ function openPrize(prize) {
     });
     return;
   }
+  if (prize.kind === "saver" && view.nextSaver) {
+    const day = new Date(`${view.nextSaver}T12:00`).toLocaleDateString("en-IN", { weekday: "long", day: "numeric", month: "long" });
+    openSheet(prize.name, `
+      <p>Your squad already used one this week. The next one is ready on ${day}.</p>
+      <button class="button" data-close>OK</button>`);
+    return;
+  }
   if (prize.kind === "saver" && !view.canSave) {
     openSheet(prize.name, `
       <p>Your squad didn't miss yesterday, so there's nothing to save. Keep your tickets for when you need it.</p>
@@ -117,7 +143,7 @@ function openPrize(prize) {
   const next = {
     app: "It unlocks now and stays yours.",
     saver: "Yesterday will count, so your squad keeps its streak.",
-    friend: "Your squad sees that you're waiting. A friend buys you a real chai, then taps Given.",
+    friend: "Your squad sees that you're waiting. A friend buys it for you in real life, then taps Given. Check with them first, because they're paying.",
   }[prize.kind];
   const sheet = openSheet(prize.name, `
     <div class="big-pic">${picture(prize.id)}</div>

@@ -1,5 +1,6 @@
 // squad.js - the Squad screen, and talking to the server about squads.
 import * as store from "./store.js";
+import { fillPicture, pictureName, setFill } from "./fill.js";
 import { api, busy, byId, changed, closeSheet, currentScreen, icon, openSheet, plural, safe, showScreen, stamp, toast } from "./ui.js";
 
 const DEMO_TICKETS = 90;        // so visitors can try the prize counter
@@ -19,7 +20,7 @@ export async function loadSquad() {
     problem = "";
     return;
   }
-  const before = JSON.stringify([view, problem]);
+  const old = JSON.stringify([view, problem]);
   try {
     view = squad.demo ? await loadDemo(squad) : await loadReal(squad);
     problem = "";
@@ -27,7 +28,7 @@ export async function loadSquad() {
     problem = error.message;
   }
   // Only draw again if something is different
-  if (JSON.stringify([view, problem]) !== before) changed();
+  if (JSON.stringify([view, problem]) !== old) changed();
 }
 
 async function loadReal(squad) {
@@ -41,7 +42,7 @@ async function loadReal(squad) {
 async function loadDemo(squad) {
   const done = store.doneToday();
   const tickets = store.soloTickets() - (done ? 10 : 0) + DEMO_TICKETS;
-  const data = await api(`/api/demo?day=${store.dayText()}&done=${done ? 1 : 0}&tickets=${tickets}`);
+  const data = await api(`/api/demo?day=${store.dayText()}&done=${done ? 1 : 0}&tickets=${tickets}&past=${squad.past || 4}&missed=${squad.missed ? 1 : 0}`);
   // What you tapped in the demo is saved on this phone, so we add it back here
   for (const item of data.feed) {
     if (squad.cheers?.includes(demoKey(item))) {
@@ -52,9 +53,17 @@ async function loadDemo(squad) {
   for (const item of [...data.feed, ...data.claims]) {
     if (squad.given?.includes(demoKey(item))) item.givenBy = "You";
   }
+  // One streak saver a week, the same rule as in a real squad
+  const saver = squad.claims.findLast((claim) => claim.kind === "saver");
+  if (saver) {
+    const ready = new Date(`${saver.day}T12:00`);
+    ready.setDate(ready.getDate() + 7);
+    const readyDay = ready.toLocaleDateString("en-CA");
+    if (readyDay > store.dayText()) data.nextSaver = readyDay;
+  }
   for (const claim of squad.claims) {
     const waited = Date.now() - claim.at > DEMO_WAIT;
-    const givenBy = claim.kind === "app" ? APP_NAME : waited ? "Aisha" : null;
+    const givenBy = claim.kind === "friend" ? (waited ? "Aisha" : null) : APP_NAME;
     const item = { id: -claim.at, name: "You", you: true, kind: "prize", title: claim.name, cost: claim.cost, day: claim.day, cheers: 0, givenBy };
     data.members.find((m) => m.you).tickets -= claim.cost;
     data.feed.unshift(item);
@@ -80,6 +89,7 @@ const todaysWorkout = () => store.getWorkouts().find((w) => w.day === store.dayT
 // Buy something in the demo. It is only saved on this phone.
 export async function claimInDemo(prize) {
   const squad = store.getSquad();
+  if (prize.kind === "saver") squad.missed = false; // the demo squad's missed day is rescued
   squad.claims.push({ ...prize, day: store.dayText(), at: Date.now() });
   store.saveSquad(squad);
   view = await loadDemo(squad);
@@ -92,24 +102,34 @@ export async function sendToSquad(action, body) {
   return view;
 }
 
-// ---------- Everyone's ticket for today ----------
-// One ticket per person. It gets a stamp when they have trained.
-let stamped = null; // who had a stamp last time, so only new stamps get animated
+// ---------- Everyone's card for today ----------
+// The big picture fills as people train. Each person also has a small one, empty or full.
+let before = null; // who had trained last time we looked, so only new ones fill up on screen
 
-function squadTickets(data) {
+// Prize stamps replace your own small picture
+const personMark = (m) => (m.you && store.getInUse().stamp && m.doneToday ? stamp(store.getInUse()) : fillPicture(m.doneToday ? 1 : 0));
+
+function drawPeople(data) {
   const key = (m) => `${data.code} ${m.id}`;
-  const before = stamped;
-  stamped = new Set(data.members.filter((m) => m.doneToday).map(key));
-  return data.members.map((m, i) => {
-    const fresh = m.doneToday && before && !before.has(key(m));
-    return `
-      <li class="${m.doneToday ? "done" : ""} ${fresh ? "fresh" : ""}" style="--tilt:${(i * 23) % 19 - 9}deg">
-        <i class="liquid"></i>
-        <b>${safe(m.you ? "You" : m.name)}</b>
-        <span>${m.doneToday ? "Trained" : "Not yet"}</span>
-        ${m.doneToday ? stamp(m.you ? store.getInUse() : null) : ""}
-      </li>`;
-  }).join("");
+  const old = before;
+  before = new Set(data.members.filter((m) => m.doneToday).map(key));
+  const isNew = (m) => m.doneToday && old && !old.has(key(m));
+
+  byId("squadTickets").innerHTML = data.members.map((m) => `
+    <li class="${m.doneToday ? "done" : ""} ${isNew(m) ? "fresh" : ""}">
+      <p><b>${safe(m.you ? "You" : m.name)}</b><span>${m.doneToday ? "Trained" : "Not yet"}</span></p>
+      ${personMark(m)}
+    </li>`).join("");
+
+  const total = data.members.length;
+  const label = `${data.trainedToday} of ${total} trained today. ${data.needed} needed for the day to count.`;
+  const place = byId("squadPicture");
+  // Start from the old level, then move to the new one, so you see it rise
+  const from = old ? data.members.filter((m) => m.doneToday && old.has(key(m))).length : 0;
+  if (place.dataset.key === `${label} ${pictureName()}`) return;
+  place.dataset.key = `${label} ${pictureName()}`;
+  place.innerHTML = fillPicture(from / total, { line: data.needed / total, label });
+  setTimeout(() => setFill(place, data.trainedToday / total), 60);
 }
 
 export function squadMessage(data) {
@@ -205,8 +225,9 @@ export function drawSquad() {
       ${view.demo ? `<p class="note">These friends are made up. You also get ${DEMO_TICKETS} free tickets to try the prize counter.</p>` : ""}
       <h1>${safe(view.name)}</h1>
       <p id="squadStreak"></p>
-      <ul id="squadTickets"></ul>
+      <div id="squadPicture"></div>
       <p id="squadMessage"></p>
+      <ul id="squadTickets"></ul>
       ${view.demo
         ? `<button class="button" id="startSquad">Start a real squad</button>`
         : `<button class="button" id="invite">Invite a friend</button>`}
@@ -215,7 +236,7 @@ export function drawSquad() {
       <button class="text-button" id="leaveSquad">${view.demo ? "Leave the demo" : "Leave this squad"}</button>`;
   }
   byId("squadStreak").innerHTML = `<b>${view.streak}</b> day squad streak`;
-  byId("squadTickets").innerHTML = squadTickets(view);
+  drawPeople(view);
   byId("squadMessage").textContent = squadMessage(view);
   byId("feed").innerHTML = view.feed.map(feedItem).join("") || `<li><p class="soft">Nothing yet. Do today's workout and it shows up here.</p></li>`;
 }
@@ -236,7 +257,14 @@ const newMember = (form) => ({
   tickets: store.soloTickets() - (store.doneToday() ? 10 : 0),
 });
 
+// Test mode has fake days, and those must never reach real friends
+function blockedByTest() {
+  if (store.TESTING) toast("Real squads are off in test mode. Use the demo squad.");
+  return store.TESTING;
+}
+
 export function startSquad() {
+  if (blockedByTest()) return;
   const sheet = openSheet("Start a squad", `
     <form>
       <label>Squad name<input name="squadName" maxlength="24" required placeholder="Hostel 4" autocomplete="off"></label>
@@ -254,6 +282,7 @@ export function startSquad() {
 }
 
 function askForCode() {
+  if (blockedByTest()) return;
   const sheet = openSheet("Join with a code", `
     <form>
       <label>Squad code<input name="code" maxlength="6" required autocapitalize="characters" autocomplete="off" placeholder="K7MPQ2"></label>
@@ -268,6 +297,7 @@ function askForCode() {
 
 // Used by the join link and by the code form
 export async function openInvite(code) {
+  if (blockedByTest()) return;
   const mine = store.getSquad();
   const clean = code.trim().toUpperCase().replace(/[^A-Z0-9]/g, "");
   if (mine?.code === clean) return showScreen("squad");
@@ -315,7 +345,7 @@ function leaveSquad() {
   const goodbye = () => {
     store.saveSquad(null);
     view = null;
-    stamped = null;
+    before = null;
     problem = "";
     changed();
   };

@@ -1,6 +1,7 @@
 // player.js - the guided workout. One exercise at a time, with a timer.
 import * as store from "./store.js";
 import { playFigure, stopFigure } from "./figures.js";
+import { fillPicture, setFill } from "./fill.js";
 import { byId, changed, icon, toast } from "./ui.js";
 
 const player = byId("player");
@@ -46,6 +47,7 @@ export function startPlayer(newOne, finished) {
   onFinish = finished;
   steps = buildSteps(session.plan, session.rest);
   byId("segments").innerHTML = steps.filter((s) => s.type === "work").map(() => "<i></i>").join("");
+  byId("playerPicture").innerHTML = fillPicture(0);
   byId("playerAsk").hidden = true;
   player.hidden = false;
   byId("app").inert = true;
@@ -130,7 +132,10 @@ function drawTime() {
   // The water rises while you work and drains while you rest
   player.style.setProperty("--fill", type === "work" ? 1 - part : type === "rest" ? part : 0);
   // One small bar at the top for each exercise
-  const done = steps.slice(0, session.index).filter((s) => s.type === "work").length;
+  const isWork = (step) => step.type === "work";
+  const done = steps.slice(0, session.index).filter(isWork).length;
+  // The small picture shows how much of the whole workout is done
+  setFill(byId("playerPicture"), (done + (type === "work" ? 1 - part : 0)) / steps.filter(isWork).length);
   [...byId("segments").children].forEach((bar, i) => {
     bar.style.setProperty("--fill", i < done ? 1 : i === done && type === "work" ? 1 - part : 0);
   });

@@ -58,9 +58,12 @@ def prizes():
 
 @app.route("/api/demo")
 def demo():
-    day = squad.clean_day(request.args.get("day"))
-    tickets = squad.clean_number(request.args.get("tickets"), 0, 660)
-    return jsonify(squad.demo_view("You", request.args.get("done") == "1", tickets, day))
+    # The demo saves nothing, so any date is fine. Test mode uses this to jump ahead.
+    args = request.args
+    return jsonify(squad.demo_view(
+        "You", args.get("done") == "1", squad.clean_number(args.get("tickets"), 0, 9999), squad.read_day(args.get("day")),
+        squad.clean_number(args.get("past", 4), 4, 200), args.get("missed") == "1",
+    ))
 
 
 @app.route("/api/squads", methods=["POST"])

@@ -1,6 +1,8 @@
 // party.js - the moment after a workout: tickets print, tear off and fly into your count.
 import * as store from "./store.js";
 import { byId, calm, changed, safe, showScreen } from "./ui.js";
+import { fillPicture, setFill } from "./fill.js";
+import { openFinish } from "./finish.js";
 import { getView, loadSquad, myTickets, squadMessage, startSquad } from "./squad.js";
 
 const wait = (ms) => new Promise((done) => setTimeout(done, ms));
@@ -9,12 +11,14 @@ export async function finishWorkout(title, minutes, focus) {
   const before = myTickets();
   const first = store.addWorkout(title, minutes, focus);
   const count = store.getWorkouts().length;
+  const card = store.getCard();
   const alone = !store.getSquad();
   const wantsCompany = store.getProfile()?.stop === "I have no one to do it with";
   const party = byId("party");
 
   // What the main button does depends on what helps this person next
-  const main = !alone ? { text: "See your squad", go: () => close("squad") }
+  const main = first && card.finished ? { text: "See your finished card", go: () => { close("progress"); openFinish(); } }
+    : !alone ? { text: "See your squad", go: () => close("squad") }
     : wantsCompany || count === 1 ? { text: "Invite a friend", go: () => { close("squad"); startSquad(); } }
     : { text: "Spend your tickets", go: () => close("prizes") };
 
@@ -23,14 +27,18 @@ export async function finishWorkout(title, minutes, focus) {
     <p class="ticket count" aria-label="Your tickets"><b id="partyCount">${before}</b></p>
     <div class="printer"><i class="slot"></i><div class="strip"></div></div>
     <div class="party-text">
-      <h1 tabindex="-1">${first ? `Day ${count} done` : "Bonus round done"}</h1>
+      <div class="party-picture">${fillPicture(0.5)}</div>
+      <h1 tabindex="-1">${first ? `Day ${card.done} done` : "Bonus round done"}</h1>
       <p id="partyLine">${first ? "" : "One workout a day earns tickets, so this one was just for you."}</p>
       <button class="button" id="partyMain">${main.text}</button>
       <button class="text-button" id="partyClose">Back to Today</button>
     </div>`;
   party.hidden = false;
   party.style.setProperty("--fill", 0);
-  setTimeout(() => party.style.setProperty("--fill", 0.42), 60);
+  setTimeout(() => {
+    party.style.setProperty("--fill", 0.42);
+    setFill(party, 1);
+  }, 60);
   byId("app").inert = true;
   party.querySelector("h1").focus({ preventScroll: true });
   byId("partyMain").addEventListener("click", () => main.go());
@@ -42,7 +50,10 @@ export async function finishWorkout(title, minutes, focus) {
   byId("partyLine").innerHTML = view
     ? `${view.trainedToday} of ${view.members.length} in ${safe(view.name)} trained today. ${squadMessage(view)}`
     : wantsCompany || count === 1 ? "It's easier with someone. Ask one friend to join you." : "";
-  await printTickets(before, myTickets());
+  // Work out what today earned, instead of comparing with the old total,
+  // because the old total may not have loaded yet
+  const earned = 10 + (view && view.trainedToday >= view.needed ? 5 : 0);
+  await printTickets(myTickets() - earned, myTickets());
 }
 
 function close(screen) {
@@ -58,8 +69,12 @@ async function printTickets(from, to) {
   const party = byId("party");
   const strip = party.querySelector(".strip");
   const count = byId("partyCount");
-  const total = Math.max(0, to - from);
+  const total = to - from;
+  count.textContent = from;
   strip.innerHTML = "<i>1</i>".repeat(total);
+  // Make the tickets small enough to fit above the text, even on a short phone
+  const room = party.querySelector(".printer").clientHeight - 14;
+  strip.style.setProperty("--ticket", `${Math.max(13, Math.min(38, room / total))}px`);
   if (calm()) {
     count.textContent = to; // no movement, just the result
     return;
@@ -71,6 +86,7 @@ async function printTickets(from, to) {
     { duration: total * 110, easing: `steps(${total}, end)`, fill: "both" },
   ).finished;
   await wait(250);
+  if (!strip.isConnected) return; // they already left this screen
 
   // 2. Tear and fly: from the bottom ticket up, each one flies into the count
   const target = party.querySelector(".count").getBoundingClientRect();

@@ -1,11 +1,14 @@
 // app.js - starts the app, and draws the Today screen.
 import * as store from "./store.js";
 import { stillFigure } from "./figures.js";
+import { fillPicture } from "./fill.js";
+import { openFinish } from "./finish.js";
 import { finishWorkout } from "./party.js";
 import { countMinutes, newSession, sessionPlace, startPlayer } from "./player.js";
 import { applyInUse, chooseLook, drawPrizes, loadPrizes } from "./prizes.js";
 import { drawProgress, stampNewest } from "./progress.js";
 import { drawSquad, getView, loadSquad, myTickets, openInvite, squadMessage } from "./squad.js";
+import { setUpTestMode } from "./testmode.js";
 import { api, byId, closeSheet, icon, openSheet, plural, safe, showScreen } from "./ui.js";
 
 const setupForm = byId("setupForm");
@@ -28,6 +31,7 @@ setupForm.addEventListener("submit", (event) => {
   store.saveSession(null);
   showScreen("today");
   loadPlan();
+  loadSquad();
   followJoinLink();
 });
 
@@ -145,18 +149,21 @@ function planTicket() {
 
 function drawToday() {
   if (!store.getProfile()) return;
-  const count = store.getWorkouts().length;
+  const card = store.getCard();
   const done = store.doneToday();
   const view = getView();
   byId("today").innerHTML = `
     <div class="title-row">
-      <h1>${done ? `Day ${count} done` : `Day ${count + 1}`}</h1>
+      <h1>${card.finished ? "Card full" : done && card.done ? `Day ${card.done} done` : `Day ${card.done + 1}`}</h1>
       <button class="round" id="chooseLook" aria-label="Choose your look">${icon("look")}</button>
       <button class="ticket mini" data-go="prizes" aria-label="${plural(myTickets(), "ticket")}. Open the prize counter"><b>${myTickets()}</b></button>
     </div>
+    ${card.round > 1 ? `<p class="soft">Round ${card.round}</p>` : ""}
+    ${card.finished ? `<button class="button" id="openFinish">You did all 66. See your finish screen</button>` : ""}
     ${view ? `
       <button class="squad-strip" data-go="squad">
-        <b>${view.trainedToday} of ${view.members.length} in ${safe(view.name)} trained</b><span class="small">${squadMessage(view)}</span>
+        ${fillPicture(view.trainedToday / view.members.length)}
+        <span><b>${view.trainedToday} of ${view.members.length} in ${safe(view.name)} trained</b><span class="small">${squadMessage(view)}</span></span>
       </button>` : ""}
     ${planTicket()}`;
   byId("today").querySelectorAll("[data-figure]").forEach((place) => stillFigure(place, place.dataset.figure));
@@ -176,6 +183,7 @@ const actions = {
   newPlan: () => { store.saveSession(null); loadPlan(); },
   changeAnswers,
   chooseLook,
+  openFinish,
   logOther,
 };
 
@@ -184,6 +192,10 @@ byId("today").addEventListener("click", (event) => {
   if (!button) return;
   if (button.dataset.go) showScreen(button.dataset.go);
   else actions[button.id]?.();
+});
+
+byId("progress").addEventListener("click", (event) => {
+  if (event.target.id === "seeFinish") openFinish();
 });
 
 byId("today").addEventListener("change", (event) => {
@@ -233,7 +245,20 @@ async function followJoinLink() {
   }
 }
 
-document.addEventListener("changed", drawAll);
+document.addEventListener("changed", () => {
+  drawAll();
+  // A new day has started while the app was open, so get the new workout
+  if (store.getProfile() && !store.getPlan() && !planError) loadPlan();
+});
+// Coming back to the app after midnight
+let lastDay = store.dayText();
+document.addEventListener("visibilitychange", () => {
+  if (document.hidden || store.dayText() === lastDay) return;
+  lastDay = store.dayText();
+  planError = "";
+  document.dispatchEvent(new Event("changed"));
+  loadSquad();
+});
 document.addEventListener("screen", (event) => {
   if (event.detail === "squad" || event.detail === "prizes") loadSquad();
   if (event.detail === "progress") stampNewest();
@@ -244,6 +269,7 @@ document.querySelectorAll("#tabs button").forEach((button) => {
 
 drawAll();
 loadPrizes();
+setUpTestMode();
 if (store.getProfile()) {
   showScreen("today");
   if (!store.getPlan()) loadPlan();

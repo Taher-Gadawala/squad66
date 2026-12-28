@@ -14,11 +14,17 @@ You get a short home workout with a moving picture for every exercise. Finish it
   - *I have no one to do it with:* the invite comes right after the first workout
 - **Guided workout:** one exercise at a time with an animation, three steps, an easier version, a timer, Back, Pause and Next. You choose your own rest time. Leave at any point and continue later that day.
 - **Tickets:** 10 for each day you train, plus 5 when the day counts for your squad.
-- **Prizes:** new stamps, ticket colours, a streak saver and a secret look unlock straight away. One prize, a chai, comes from a friend.
-- **Looks:** Water, Light and Arcade are free. The fourth one is a secret until you win it.
+- **Prizes, for your card:** new stamps, ticket colours, a secret look and a weekly streak saver unlock straight away.
+- **Prizes, from your friends:** chai, samosa, ice cream, burger or a movie ticket. A friend buys it, then taps Given. The mega prize, a squad day out, unlocks after 66 squad days.
+- **Looks:** Water, Gola (bright, made for sunlight) and Arcade are free. The last one is a secret until you win it. Each look has its own picture that fills up as you work out and as your squad trains: a tub, a gola, a capsule machine and one more.
+- **After day 66:** a finish screen with your numbers, then Round 2 with a new card. Your old card, tickets and squad stay.
 - **Squad:** share a join link. Everyone trains at any time of the day, and the day counts when at least half the squad shows up.
 - **Progress:** 66 ticket stubs that get stamped, and your minutes for the last 7 days.
 - **Demo squad:** made-up friends, so anyone can try the squad features alone.
+
+## See day 66 without waiting
+
+Open https://squad66.vercel.app/?test and tap **Test mode**. You can jump to the last day, go to tomorrow, pretend the squad missed a day, or get tickets for every prize. Test mode saves separately, so it never changes a real card or a real squad.
 
 ## How AI is used
 
@@ -63,7 +69,9 @@ Check the rules with `python -m unittest`.
 | `public/js/app.js` | Starts the app, setup and the Today screen |
 | `public/js/player.js` | The guided workout |
 | `public/js/figures.js` | The exercise animations |
-| `public/js/party.js` | The ticket printer after a workout |
+| `public/js/fill.js` | The picture that fills up, one piece of code for every look |
+| `public/js/party.js`, `finish.js` | The ticket printer after a workout, and the day 66 screen |
+| `public/js/testmode.js` | The tools for `?test` |
 | `public/js/squad.js`, `prizes.js`, `progress.js` | The other three screens |
 | `public/js/store.js`, `ui.js` | Saved data, and shared helpers |
 

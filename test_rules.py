@@ -98,6 +98,19 @@ class SquadTests(unittest.TestCase):
         self.assertEqual(squad.squad_streak(TODAY, people, trained, {"2026-12-27"}), 3)
         self.assertFalse(squad.can_save(TODAY, people, trained, {"2026-12-27"}))
 
+    def test_only_one_streak_saver_a_week(self):
+        # Used on 22 Dec to rescue 21 Dec, so the next one is ready on 29 Dec
+        self.assertEqual(squad.next_saver(TODAY, {"2026-12-21"}), "2026-12-29")
+        self.assertIsNone(squad.next_saver(date(2026, 12, 29), {"2026-12-21"}))
+
+    def test_nobody_can_buy_everything_before_day_66(self):
+        most = squad.GOAL_DAYS * (squad.TICKETS_PER_WORKOUT + squad.SQUAD_BONUS)
+        self.assertGreater(sum(prize["cost"] for prize in squad.PRIZES), most)
+
+    def test_the_day_out_needs_66_squad_days(self):
+        self.assertEqual(squad.demo_view("You", False, 0, TODAY, past_days=65)["squadDays"], 65)
+        self.assertEqual(squad.demo_view("You", True, 0, TODAY, past_days=65)["squadDays"], 66)
+
     def test_everyone_sees_the_same_fixed_prices(self):
         view = squad.build_view({"code": "A", "name": "S", "prizes": [{"name": "Free chai", "cost": 1}]}, [member(1)], [], [], 1, TODAY)
         self.assertEqual(view["prizes"], squad.PRIZES)

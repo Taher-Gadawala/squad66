@@ -16,22 +16,29 @@
   --pick: #f1fbf8;  --pick-on: #07353c;
   --paper: #ffd772;  --ink: #2f2300;  --stamp: #cf2a1e;  --done-stamp: #ffd772;  --accent: #ffd772;  --bar: linear-gradient(180deg, #8df0de, #17a09f);
   --fig: #f1fbf8;  --fig-far: #79aeb0;  --fig-body: #19b3ac;  --prop: #ffd772;
-  --liquid: #0c7f86;  --liquid-deep: #0a626d;
-  --tab-bg: rgb(6 42 49 / .62);  --tab-on: #f1fbf8;
+  --liquid: #0a6870;  --liquid-deep: #085862;
+  --pic-empty: rgb(0 24 29 / .45);  --pic-edge: #d9f2ee;  --pic-fill: #17a6a4;  --pic-goal: #ffd772;
+  --tab-bg: rgb(6 42 49 / .8);  --tab-on: #f1fbf8;
   --display: "Gabarito", system-ui, sans-serif;  --heavy: 800;  --h1: 37px;  --radius: 24px;
 }
-/* ---------- Look 2: Light ---------- */
-.phone[data-look="look-light"] {
-  --bg: radial-gradient(100% 40% at 105% -5%, #9fe3dc 0%, #0000 70%), radial-gradient(80% 36% at -15% 90%, #ffdcbd 0%, #0000 72%), linear-gradient(170deg, #ecf9f7, #d6efec);
-  --on: #07353c;  --soft: #3c6368;  --line: rgb(7 53 60 / .3);  --hole: rgb(7 53 60 / .09);
-  --card: #ffffff;  --card-on: #07353c;  --card-soft: #4a6c70;  --card-line: rgb(7 53 60 / .12);  --card-edge: none;
-  --stub: linear-gradient(150deg, #0e8a90, #0a6b75);  --stub-on: #ffffff;
-  --sheet: #ffffff;  --card-btn: #07353c;  --card-btn-on: #ffffff;
-  --pick: #07353c;  --pick-on: #ffffff;  --done-stamp: #07353c;  --accent: #0a6b75;
-  --fig: #07353c;  --fig-far: #93bfc0;  --prop: #e09a3e;
-  --liquid: #a5e2dc;  --liquid-deep: #86d3cd;
-  --tab-bg: rgb(255 255 255 / .66);  --tab-on: #07353c;  --drop: rgb(12 127 134 / .2);
+/* ---------- Look 2: Gola. Bright, for sunlight. All text is dark maroon ---------- */
+.phone[data-look="look-gola"] {
+  --bg: radial-gradient(90% 34% at 108% -4%, #ffd9b0 0%, #0000 72%), radial-gradient(80% 32% at -14% 96%, #ffd3dc 0%, #0000 74%), #fffaf6;
+  --on: #4a0f1c;  --soft: #6b2f3b;  --line: rgb(74 15 28 / .32);  --hole: #fdeae6;
+  --card: #ffffff;  --card-on: #4a0f1c;  --card-soft: #6b2f3b;  --card-line: rgb(74 15 28 / .13);  --card-edge: inset 0 0 0 1.5px rgb(74 15 28 / .12);
+  --stub: linear-gradient(120deg, #ffb45e, #ff93a8);  --stub-on: #4a0f1c;  --sheet: #ffffff;
+  --btn: linear-gradient(100deg, #ffa648, #ff8aa2);  --btn-on: #4a0f1c;  --card-btn: var(--btn);  --card-btn-on: #4a0f1c;
+  --pick: #4a0f1c;  --pick-on: #ffffff;
+  --paper: #ffc266;  --ink: #4a0f1c;  --stamp: #a30f33;  --done-stamp: #a30f33;  --accent: #7d1530;  --bar: linear-gradient(180deg, #ffa648, #ff7f99);
+  --fig: #4a0f1c;  --fig-far: #d79aa5;  --fig-body: #ff6f8d;  --prop: #e58a2c;
+  --liquid: #ffd9cc;  --liquid-deep: #ffc4b0;
+  --pic-empty: #ffffff;  --pic-edge: #4a0f1c;  --pic-fill: url(#syrup);  --pic-goal: #4a0f1c;
+  --tab-bg: rgb(255 255 255 / .84);  --tab-on: #4a0f1c;  --drop: rgb(255 138 162 / .42);
 }
+/* The stub is already orange and pink, so its button is maroon to stand out */
+[data-look="look-gola"] .stub .button:not(.quiet) { background: #4a0f1c; color: #fff; }
+/* Syrup soaks down from the top, so this look turns the water upside down */
+[data-look="look-gola"] .liquid { transform: translateY(calc((var(--fill, 0) - 1) * 100%)) scaleY(-1); }
 /* ---------- Look 3: Arcade ---------- */
 .phone[data-look="look-arcade"] {
   --bg: #2b41d8;  --on: #ffffff;  --soft: #d3daff;  --line: rgb(255 255 255 / .38);  --hole: #1f2fae;
@@ -41,7 +48,8 @@
   --pick: var(--paper);  --pick-on: #141a4f;
   --paper: #ffd23f;  --ink: #141a4f;  --stamp: #dd2f23;  --done-stamp: #dd2f23;  --accent: #ffd23f;  --bar: #2b41d8;
   --fig: #141a4f;  --fig-far: #8f96d3;  --fig-body: #3349e0;  --prop: #f0b400;
-  --tab-bg: rgb(18 26 92 / .76);  --tab-on: #ffffff;
+  --pic-empty: #eef1ff;  --pic-edge: #141a4f;  --pic-fill: #35c98b;  --pic-goal: #141a4f;
+  --tab-bg: rgb(18 26 92 / .88);  --tab-on: #ffffff;
   --display: "Bowlby", "Gabarito", sans-serif;  --heavy: 400;  --h1: 31px;  --radius: 18px;
 }
 /* ---------- The secret look: holographic foil. Only for people who unlock it ---------- */
@@ -56,13 +64,16 @@
   --paper: #e6dcff;  --ink: #14162a;  --stamp: #d3246b;  --done-stamp: #ffffff;  --accent: #cfe9ff;  --bar: linear-gradient(180deg, #ffc8f0, #bfe9ff);
   --fig: #ffffff;  --fig-far: #7f86ac;  --fig-body: #a88bff;  --prop: #ffc8f0;
   --liquid: #4d4f9e;  --liquid-deep: #2c6f8f;
-  --tab-bg: rgb(16 18 34 / .66);  --tab-on: #ffffff;
+  --pic-empty: #23263c;  --pic-edge: #ffffff;  --pic-fill: #b79bff;  --pic-goal: #ffffff;
+  --tab-bg: rgb(16 18 34 / .82);  --tab-on: #ffffff;
 }
 /* The mint tickets prize works with every look */
 .phone[data-paper="paper-mint"] { --paper: #86efbf; --ink: #06382a; }
 
 /* Only the parts that need foil move. It slides slowly, like tilting a shiny card. */
-[data-look="look-secret"] :is(.stub, .ticket, .button:not(.quiet), .strip i, .stubs .done) { background: var(--foil); animation: foil 7s linear infinite; }
+[data-look="look-secret"] :is(.stub, .ticket, .button:not(.quiet)) { background: var(--foil); animation: foil 7s linear infinite; }
+/* Many small ones moving at once is slow on a normal phone, so these keep still */
+[data-look="look-secret"] :is(.strip i, .stubs .done) { background: var(--foil); }
 [data-look="look-secret"] .stub .button:not(.quiet) { background: #14162a; color: #fff; animation: none; }
 [data-look="look-secret"] .counter .pic { background: var(--foil); }
 @keyframes foil { to { background-position: -300% 0; } }
@@ -186,8 +197,8 @@ fieldset input:focus-visible + span { outline: 3px solid var(--accent); outline-
 .moves details p { padding: 6px 0 14px 70px; color: var(--card-soft); }
 .loading i { display: block; height: 8px; border-radius: 4px; background: repeating-linear-gradient(90deg, currentColor 0 14px, #0000 14px 24px); animation: feed .5s linear infinite; }
 @keyframes feed { to { background-position-x: 24px; } }
-.squad-strip { display: block; width: 100%; padding: 12px 16px; border: 1.5px solid var(--line); border-radius: 16px; background: var(--hole); color: inherit; text-align: left; }
-.squad-strip span { display: block; color: var(--soft); }
+.squad-strip { display: flex; align-items: center; gap: 12px; width: 100%; padding: 12px 16px; border: 1.5px solid var(--line); border-radius: 16px; background: var(--hole); color: inherit; text-align: left; }
+.squad-strip .small { display: block; color: var(--soft); }
 
 /* ---------- The exercise figure ---------- */
 .figure { width: 100%; height: 100%; stroke-width: 9; stroke: var(--fig); }
@@ -220,8 +231,61 @@ fieldset input:focus-visible + span { outline: 3px solid var(--accent); outline-
 .cover > :not(.liquid):not(#playerAsk) { position: relative; }
 #player .liquid { transition: transform .15s linear; }
 #player.paused .liquid::before, #player.paused .liquid::after { animation-play-state: paused; }
-.fresh .liquid { animation: fill-up 1.3s cubic-bezier(.3, 1.1, .4, 1); }
-@keyframes fill-up { from { transform: translateY(110%); } }
+
+/* ---------- The picture that fills up (see fill.js) ---------- */
+.fill-picture { display: block; stroke: none; overflow: visible; }
+.fill-picture .window { fill: var(--pic-empty); }
+.fill-picture .edge, .fill-picture .line { fill: none; stroke: var(--pic-edge); stroke-width: 4.5; }
+.fill-picture .thin { stroke-width: 2.5; opacity: .75; }
+.fill-picture .shine { fill: none; stroke: #fff; stroke-width: 5; opacity: .7; }
+.fill-picture .goal { stroke: var(--pic-goal); stroke-width: 2; stroke-dasharray: 4 5; }
+.fill-picture .rise { transform: translateY(calc((1 - var(--fill)) * (var(--tall) + 8px))); transition: transform 1.5s cubic-bezier(.3, 1.1, .4, 1); }
+.fill-picture .wave { fill: var(--pic-fill); }
+.fill-picture .back { opacity: .5; }
+.fill-picture .base { fill: var(--pic-base, #e4392c); stroke: var(--pic-edge); stroke-width: 4; stroke-linejoin: round; }
+.fill-picture .knob { fill: #fff; stroke: var(--pic-edge); stroke-width: 3; }
+.fill-picture .ball { stroke: var(--pic-edge); stroke-width: 1.5; }
+/* The gola: ice, stick, and the drip and sparkle that only show when it is full */
+.fill-picture .stick { fill: #e9b877; stroke: var(--pic-edge); stroke-width: 3.5; }
+.fill-picture .ice { fill: none; stroke: #fff; stroke-width: 3; opacity: .75; }
+.fill-picture .ice-shade { fill: none; stroke: #c9d8e4; stroke-width: 3; }
+.fill-picture .when-full { visibility: hidden; }
+.fill-picture.full .when-full { visibility: visible; }
+.fill-picture .drip { fill: #ff6f8d; stroke: var(--pic-edge); stroke-width: 3; }
+.fill-picture .sparkle { fill: #ffd23f; stroke: var(--pic-edge); stroke-width: 2.5; stroke-linejoin: round; }
+:is(#squadPicture, .finish-picture, .party-picture) .full .drip { animation: drip 1s 1.2s cubic-bezier(.5, 0, .8, .6) backwards; }
+:is(#squadPicture, .finish-picture, .party-picture) .full .sparkle { transform-box: fill-box; transform-origin: center; animation: sparkle .7s 1.3s var(--spring) backwards; }
+@keyframes drip { from { translate: 0 -14px; opacity: 0; } }
+@keyframes sparkle { from { transform: scale(0) rotate(-90deg); } }
+/* The small picture in the workout, and the one on the "done" screen */
+#playerPicture .fill-picture { width: 48px; height: 48px; }
+#playerPicture .rise { transition-duration: .4s; }
+.party-picture .fill-picture { width: 84px; height: 84px; margin-inline: auto; }
+@media (max-height: 700px) { .party-picture .fill-picture { width: 60px; height: 60px; } }
+.b0 { fill: #ffd23f; } .b1 { fill: #ff5a4a; } .b2 { fill: #35c98b; } .b3 { fill: #4aa8ff; }
+/* Only the big pictures have moving waves. 66 small ones moving would be slow and busy. */
+:is(#squadPicture, .finish-picture, .party-picture) .wave { animation: drift 3.5s linear infinite; }
+:is(#squadPicture, .finish-picture, .party-picture) .back { animation: drift 5.5s linear infinite reverse; }
+@keyframes drift { from { translate: -50px 0; } to { translate: 50px 0; } }
+.fresh .rise { animation: rise-up 1.4s cubic-bezier(.3, 1.1, .4, 1); }
+@keyframes rise-up { from { transform: translateY(calc(var(--tall) + 8px)); } }
+#squadPicture .fill-picture { width: 210px; height: 210px; margin-inline: auto; }
+.squad-strip .fill-picture { flex: none; width: 44px; height: 44px; }
+
+/* ---------- Finish screen and mega prize ---------- */
+#finish:not([hidden]) { display: grid; align-content: safe center; justify-items: center; gap: 14px; overflow-y: auto; padding: calc(22px + env(safe-area-inset-top)) 22px 24px; text-align: center; }
+.finish-picture .fill-picture { width: 170px; height: 170px; }
+.numbers { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; width: 100%; }
+.numbers div { display: flex; flex-direction: column-reverse; padding: 12px 4px; border-radius: 16px; background: var(--hole); }
+.numbers dt { font-size: 14px; font-weight: 600; }
+.numbers dd { margin: 0; font-size: 22px; font-weight: 800; }
+.mega { width: 100%; padding: 14px 16px; border-radius: 16px; border: 2px dashed var(--line); }
+.mega.won { border: 0; background: var(--paper); color: var(--ink); }
+.mega-bar { display: block; height: 7px; margin-top: 8px; border-radius: 4px; background: linear-gradient(var(--accent), var(--accent)) 0 0 / calc(var(--fill) * 100%) 100% no-repeat var(--card-line); }
+.counter .mega-row.won { background: var(--paper); color: var(--ink); }
+.counter .mega-row.won :is(.small, .cost) { color: var(--ink); }
+.testing main { padding-top: 26px; }
+#testButton { position: absolute; z-index: 3; left: 50%; top: 4px; translate: -50% 0; min-height: 32px; padding: 0 14px; border: 0; border-radius: 16px; background: #d3246b; color: #fff; font-size: 14px; font-weight: 700; }
 
 /* ---------- Choosing a look ---------- */
 .looks { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
@@ -237,16 +301,17 @@ fieldset input:focus-visible + span { outline: 3px solid var(--accent); outline-
 #squadStreak b { font-size: 22px; }
 #squadTickets { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 #squadTickets li {
-  position: relative; min-height: 92px; padding: 14px 12px 12px 22px; border-radius: 10px; background: var(--hole); color: var(--soft); overflow-wrap: anywhere;
+  display: flex; align-items: center; gap: 8px; min-height: 84px; padding: 10px 14px 10px 20px; border-radius: 10px; background: var(--hole); color: var(--soft); overflow-wrap: anywhere;
   --bite: radial-gradient(circle 8px at 0 50%, #0000 97%, #000) left / 51% 100% no-repeat, radial-gradient(circle 8px at 100% 50%, #0000 97%, #000) right / 51% 100% no-repeat;
   -webkit-mask: var(--bite); mask: var(--bite);
 }
-#squadTickets li.done { --fill: .8; color: var(--on); }
-#squadTickets li > :not(.liquid) { position: relative; }
+#squadTickets li.done { color: var(--on); }
 [data-look="look-arcade"] #squadTickets li.done { background: var(--paper); color: var(--ink); }
 #squadTickets b { display: block; font-size: 19px; line-height: 1.15; }
 #squadTickets span { font-size: 15px; }
-#squadTickets li > .stamp { color: var(--done-stamp); position: absolute; right: 16px; bottom: 8px; width: 52px; height: 52px; }
+#squadTickets p { flex: 1; min-width: 0; }
+#squadTickets .fill-picture, #squadTickets .stamp { flex: none; width: 54px; height: 54px; }
+#squadTickets .stamp { color: var(--done-stamp); }
 .stamp { color: var(--stamp); transform: rotate(var(--tilt, -10deg)); }
 .fresh .stamp { animation: thump .5s cubic-bezier(.2, 1.2, .4, 1) backwards .25s; }
 @keyframes thump { from { opacity: 0; transform: rotate(var(--tilt)) scale(2.6); } 60% { opacity: 1; transform: rotate(var(--tilt)) scale(.9); } }
@@ -290,7 +355,9 @@ fieldset input:focus-visible + span { outline: 3px solid var(--accent); outline-
   -webkit-mask: var(--bite); mask: var(--bite);
 }
 .stubs .done { background: var(--paper); color: rgb(0 0 0 / .4); }
-.stubs .stamp { position: absolute; width: 40px; height: 40px; }
+.stubs .stamp, .stubs .fill-picture { position: absolute; width: 40px; height: 40px; }
+.stubs .done:has(.fill-picture) span { opacity: 0; }
+.old-card summary { min-height: 48px; display: flex; align-items: center; font-weight: 700; cursor: pointer; text-decoration: underline; text-underline-offset: 4px; }
 .week { display: grid; grid-template-columns: repeat(7, 1fr); gap: 8px; padding: 14px 14px 12px; text-align: center; }
 .week > div { display: grid; grid-template-rows: 20px 84px auto; gap: 5px; justify-items: center; font-size: 14px; font-weight: 700; }
 .week i { align-self: end; width: 100%; max-width: 28px; height: max(5px, calc(var(--fill) * 100%)); border-radius: 6px 6px 2px 2px; background: var(--bar); }
@@ -310,11 +377,11 @@ fieldset input:focus-visible + span { outline: 3px solid var(--accent); outline-
 [data-look="look-arcade"] :is([data-type=rest], [data-type=ready]) .player-card { background: var(--paper); }
 #playerFigure { position: absolute; inset: 46px 0 14px; }
 #playerFigure svg { display: block; }
-#playerPhase { font-size: 18px; font-weight: 700; }
+#playerPhase { font-size: 20px; font-weight: 700; }
 #playerTime { position: absolute; z-index: 1; top: 10px; right: 18px; font-size: 46px; line-height: 1; }
 #playerBar { position: absolute; left: 0; right: 0; bottom: 0; height: 8px; background: var(--accent); transform-origin: left; }
 .player-text { flex: none; }
-#playerPart { opacity: .85; font-weight: 600; }
+#playerPart { font-weight: 600; }
 #playerName { font-size: 26px; line-height: 1.1; margin: 2px 0 8px; }
 #playerSteps { counter-reset: step; }
 #playerSteps li { counter-increment: step; display: flex; gap: 10px; font-size: 18px; line-height: 1.35; }
@@ -337,7 +404,7 @@ fieldset input:focus-visible + span { outline: 3px solid var(--accent); outline-
 .printer { clip-path: inset(0 -100vw -100vh); }
 .strip { position: absolute; top: 8px; left: 0; right: 0; }
 .strip i {
-  display: grid; place-items: center; height: clamp(24px, 4.3vh, 38px); background: var(--paper); color: var(--ink); font: var(--heavy) 17px/1 var(--display); border-bottom: 2px dashed rgb(20 26 79 / .4); will-change: transform;
+  display: grid; place-items: center; height: var(--ticket, 30px); background: var(--paper); color: var(--ink); font: var(--heavy) calc(var(--ticket, 30px) * .5)/1 var(--display); border-bottom: 2px dashed rgb(20 26 79 / .4); will-change: transform;
   --bite: radial-gradient(circle 5px at 0 50%, #0000 94%, #000) left / 51% 100% no-repeat, radial-gradient(circle 5px at 100% 50%, #0000 94%, #000) right / 51% 100% no-repeat;
   -webkit-mask: var(--bite); mask: var(--bite);
 }
