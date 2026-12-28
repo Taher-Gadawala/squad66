@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Squad66</title>
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+  <!-- .phone is the whole app. On a laptop it is drawn as a phone screen. -->
+  <div class="phone">
+    <header>
+      <h1>Squad66</h1>
+      <p>Show up together for 66 days</p>
+    </header>
+
+    <main>
+      <!-- One section per screen. app.js shows one and hides the others. -->
+      <section id="today" class="screen">
+        <h2>Today</h2>
+        <div class="card">
+          <h3>Day 1 starts small</h3>
+          <p>Ten minutes, at home, no equipment.</p>
+          <button id="doneButton" class="main-button">Mark today done</button>
+        </div>
+      </section>
+
+      <section id="squad" class="screen" hidden>
+        <h2>Squad</h2>
+        <div class="card">
+          <h3>Train apart, count together</h3>
+          <p>Everyone does their own workout, any time today. Your friends will show up here.</p>
+        </div>
+      </section>
+
+      <section id="prizes" class="screen" hidden>
+        <h2>Prizes</h2>
+        <div class="card"><p>Finish workouts to earn tickets. Your squad picks the prizes.</p></div>
+      </section>
+
+      <section id="progress" class="screen" hidden>
+        <h2>Progress</h2>
+        <div class="card">
+          <p>Days done</p>
+          <p id="daysDone" class="big-number">0</p>
+          <p>out of 66</p>
+        </div>
+      </section>
+    </main>
+
+    <nav>
+      <button data-screen="today" class="active">Today</button>
+      <button data-screen="squad">Squad</button>
+      <button data-screen="prizes">Prizes</button>
+      <button data-screen="progress">Progress</button>
+    </nav>
+  </div>
+
+  <script src="/app.js"></script>
+</body>
+</html>

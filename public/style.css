@@ -1,0 +1,85 @@
+/* Colours are named once here, so changing one line changes the whole app */
+:root {
+  --page: #dfe7e2;
+  --app: #f6f9f7;
+  --card: #ffffff;
+  --text: #14231c;
+  --muted: #55665d;
+  --main: #0f5b3e;
+  --line: #d5dfd9;
+}
+
+* { box-sizing: border-box; margin: 0; }
+
+/* Without this line, display:flex below would override the hidden attribute */
+[hidden] { display: none !important; }
+
+body {
+  font-family: system-ui, "Segoe UI", Roboto, sans-serif;
+  color: var(--text);
+  background: var(--page);
+  line-height: 1.5;
+}
+
+/* Mobile first: the app fills the phone screen */
+.phone {
+  height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  background: var(--app);
+}
+
+header { padding: 20px 20px 12px; }
+h1 { font-size: 24px; color: var(--main); }
+h2 { font-size: 20px; margin-bottom: 12px; }
+h3 { font-size: 18px; }
+header p, .card p { color: var(--muted); }
+
+/* main takes the free space and scrolls, so the nav stays at the bottom */
+main { flex: 1; overflow-y: auto; padding: 8px 20px 20px; }
+
+.card {
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  padding: 20px;
+}
+
+.card .big-number { font-size: 56px; font-weight: 700; line-height: 1.1; color: var(--main); }
+
+button { font: inherit; cursor: pointer; }
+
+.main-button {
+  width: 100%;
+  min-height: 48px;
+  margin-top: 16px;
+  border: 0;
+  border-radius: 12px;
+  background: var(--main);
+  color: white;
+  font-weight: 600;
+}
+.main-button:disabled { background: #dcebe3; color: var(--main); cursor: default; }
+
+nav { display: flex; border-top: 1px solid var(--line); background: var(--card); }
+nav button {
+  flex: 1;
+  min-height: 60px;
+  border: 0;
+  background: none;
+  color: var(--muted);
+  font-size: 14px;
+}
+nav button.active { color: var(--main); font-weight: 700; box-shadow: inset 0 3px 0 var(--main); }
+
+/* Laptop: wider than 600px, so draw the app as a phone in the middle */
+@media (min-width: 600px) {
+  body { min-height: 100dvh; display: grid; place-items: center; }
+  .phone {
+    width: 390px;
+    height: min(844px, calc(100dvh - 40px));
+    border: 10px solid var(--text);
+    border-radius: 44px;
+    overflow: hidden;
+  }
+}
