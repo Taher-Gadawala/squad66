@@ -1,6 +1,6 @@
 // fill.js - the picture that fills up. Every look has its own shape, but the code is shared.
 //
-// How it works: something moves behind a window with the shape of a tub, a gola, a machine or a gem.
+// How it works: something moves behind a window with the shape of a bottle, a tub, a gola, a machine or a gem.
 // --fill says how far. 0 is empty and 1 is full. style.css does the moving.
 import { getInUse } from "./store.js";
 
@@ -12,14 +12,19 @@ const capsules = [0, 1, 2, 3, 4, 5].flatMap((row) => [0, 1, 2, 3, 4, 5].map((i) 
   `<circle class="ball b${(row * 2 + i) % 4}" cx="${14 + i * 14.5 + (row % 2) * 7}" cy="${8 + row * 12}" r="7.4"/>`)).join("");
 
 // window: the shape that fills. top and bottom: where it starts and ends. extra: parts that never move
+// filling: what moves. It is water, unless the shape says something else
 // down: true means it fills from the top down, like syrup soaking into ice
 const PICTURES = {
+  bottle: {
+    name: "water bottle", window: "M34 26H66Q74 30 74 40V84Q74 94 64 94H36Q26 94 26 84V40Q26 30 34 26Z", top: 30, bottom: 94,
+    extra: `<path class="cap" d="M37 12H63V24H37zM43 4H57V11H43z"/><path class="line thin" d="M60 48H74M64 60H74M60 72H74"/><path class="shine" d="M35 44V62"/>`,
+  },
   tub: {
-    name: "tub", window: "M12 24H88V62Q88 86 64 86H36Q12 86 12 62Z", top: 25, bottom: 86, filling: liquid,
+    name: "tub", window: "M12 24H88V62Q88 86 64 86H36Q12 86 12 62Z", top: 25, bottom: 86,
     extra: `<path class="line" d="M6 24H94M30 87L26 95M70 87L74 95"/><path class="shine" d="M22 36V58"/>`,
   },
   gola: {
-    name: "gola", down: true, filling: liquid, top: 4, bottom: 72,
+    name: "gola", down: true, top: 4, bottom: 72,
     window: "M50 6C58 3 67 8 70 14C78 17 83 25 81 33C86 41 83 51 76 56C73 65 63 71 50 70C37 71 27 65 24 56C17 51 14 41 19 33C17 25 22 17 30 14C33 8 42 3 50 6Z",
     under: `<path class="stick" d="M45 66H55V93Q55 97 50 97T45 93Z"/>`,
     ice: `<path class="ice-shade" d="M34 22l5 5M60 18l-4 6M28 42l6 2M66 38l6 4M46 36l6 5M38 56l5-4M60 56l5 3"/>`,
@@ -32,12 +37,12 @@ const PICTURES = {
     extra: `<path class="base" d="M27 65H73L79 95H21Z"/><path class="line" d="M41 7H59"/><circle class="knob" cx="50" cy="79" r="7"/><path class="shine" d="M29 30Q32 21 40 17"/>`,
   },
   gem: {
-    name: "gem", window: "M28 12H72L93 38L50 93L7 38Z", top: 14, bottom: 93, filling: liquid,
+    name: "gem", window: "M28 12H72L93 38L50 93L7 38Z", top: 14, bottom: 93,
     extra: `<path class="line thin" d="M7 38H93M28 12L36 38L50 93L64 38L72 12M36 38L50 12L64 38"/>`,
   },
 };
 
-const FOR_LOOK = { "look-water": "tub", "look-gola": "gola", "look-arcade": "machine", "look-secret": "gem" };
+const FOR_LOOK = { "look-lime": "bottle", "look-water": "tub", "look-gola": "gola", "look-arcade": "machine", "look-secret": "gem" };
 
 const current = () => PICTURES[FOR_LOOK[getInUse().look]];
 export const pictureName = () => current().name;
@@ -46,7 +51,7 @@ let count = 0; // every window needs its own id
 
 // fill: 0 to 1. line: where to draw "Day counts", also 0 to 1. label: what a screen reader says
 export function fillPicture(fill, { line = null, label = "" } = {}) {
-  const { window: shape, top, bottom, filling, extra, down, under = "", ice = "" } = current();
+  const { window: shape, top, bottom, filling = liquid, extra, down, under = "", ice = "" } = current();
   const id = `window-${count++}`;
   const y = down ? top + line * (bottom - top) : bottom - line * (bottom - top);
   // To fill from the top, we flip the same water upside down

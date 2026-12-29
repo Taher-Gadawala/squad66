@@ -1,4 +1,8 @@
-Copyright 2023 The Gabarito Project Authors (https://github.com/naipefoundry/gabarito)
+Fonts used in this app:
+
+Gabarito: Copyright 2023 The Gabarito Project Authors (https://github.com/naipefoundry/gabarito)
+Bowlby One: Copyright (c) 2011 by vernon adams (vern@newtypography.co.uk),
+Manrope: Copyright 2018 The Manrope Project Authors (https://github.com/googlefonts/manrope)
 
 This Font Software is licensed under the SIL Open Font License, Version 1.1.
 This license is copied below, and is also available with a FAQ at:

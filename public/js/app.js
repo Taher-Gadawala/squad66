@@ -60,9 +60,16 @@ async function loadPlan() {
   drawToday();
 }
 
+const backAfterBreak = () => !store.doneToday() && store.daysAway() > 1;
+
 // One line that shows we used their answer to "What usually makes you stop?"
 function stopLine(plan) {
   const view = getView();
+  // After a break, no guilt: say what they still have, and start small
+  if (backAfterBreak()) {
+    const done = store.getCard().done;
+    return `Good to see you again. ${done ? `Your ${plural(done, "stamp")} ${done === 1 ? "is" : "are"} still here, and today` : "Today"} can be short.`;
+  }
   return {
     "I get bored": `You get bored, so today has ${plan.moves.length} different moves.`,
     "No time": plan.minutes > 5 ? "You're short on time, so the 5-minute version comes first." : "You're short on time, so this takes 5 minutes.",
@@ -96,7 +103,7 @@ function startButtons(plan) {
       <button class="text-button" id="startAgain">Start from the beginning</button>`;
   }
   if (store.doneToday()) return `<button class="button quiet" id="start">Do it again</button>`;
-  if (store.getProfile().stop === "No time" && plan.minutes > 5) {
+  if ((store.getProfile().stop === "No time" || backAfterBreak()) && plan.minutes > 5) {
     return `<button class="button" id="startShort">Start 5 minutes</button>
       <button class="button quiet" id="start">Do all ${plan.minutes} minutes</button>`;
   }

@@ -54,6 +54,12 @@ export function getWorkouts() {
 export const doneToday = () => getWorkouts().some((w) => w.day === dayText());
 export const yesterdaysFocus = () => getWorkouts().find((w) => w.day === daysAgo(1))?.focus;
 
+// How many days since the last workout. 1 means yesterday, 3 means two days were missed
+export function daysAway() {
+  const last = getWorkouts().at(-1);
+  return last ? Math.round((new Date(`${dayText()}T12:00`) - new Date(`${last.day}T12:00`)) / 86400000) : 0;
+}
+
 // Returns true if this was the first workout today
 export function addWorkout(title, minutes, focus) {
   if (doneToday()) return false;
@@ -140,15 +146,15 @@ export function soloTickets() {
 }
 
 // ---------- How the app looks ----------
-// Water, gola and arcade are free. The secret look has to be unlocked.
-export const FREE_LOOKS = ["look-water", "look-gola", "look-arcade"];
+// Lime is the Round 2 theme and the one everyone starts with. The secret look has to be unlocked.
+export const FREE_LOOKS = ["look-lime", "look-water", "look-gola", "look-arcade"];
 
-// What is switched on: { look: "look-water", stamp: "stamp-star", paper: "paper-mint" }
+// What is switched on: { look: "look-lime", stamp: "stamp-star", paper: "paper-mint" }
 export function getInUse() {
   const saved = read("inUse", {});
   const allowed = (id) => id && (FREE_LOOKS.includes(id) || owns(id)); // demo prizes stop when you leave the demo
   return {
-    look: allowed(saved.look) ? saved.look : "look-water",
+    look: allowed(saved.look) ? saved.look : "look-lime",
     stamp: allowed(saved.stamp) ? saved.stamp : null,
     paper: allowed(saved.paper) ? saved.paper : null,
   };

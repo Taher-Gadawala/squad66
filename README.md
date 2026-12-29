@@ -16,8 +16,9 @@ You get a short home workout with a moving picture for every exercise. Finish it
 - **Tickets:** 10 for each day you train, plus 5 when the day counts for your squad.
 - **Prizes, for your card:** new stamps, ticket colours, a secret look and a weekly streak saver unlock straight away.
 - **Prizes, from your friends:** chai, samosa, ice cream, burger or a movie ticket. A friend buys it, then taps Given. The mega prize, a squad road trip, unlocks after 66 squad days.
-- **Looks:** Water, Gola (bright, made for sunlight) and Arcade are free. The last one is a secret until you win it. Each look has its own picture that fills up as you work out and as your squad trains: a tub, a gola, a capsule machine and one more.
+- **Looks:** the app starts with the Round 2 theme: dark with a lime accent, in Manrope. Water, Gola (bright, made for sunlight) and Arcade are free extras. The last one is a secret until you win it. Each look has its own picture that fills up as you work out and as your squad trains: a bottle, a tub, a gola, a capsule machine and one more.
 - **After day 66:** a finish screen with your numbers, then Round 2 with a new card. Your old card, tickets and squad stay.
+- **Coming back:** after a missed day, your stamps are still there and the app offers a 5-minute start. No guilt.
 - **Squad:** share a join link. Everyone trains at any time of the day, and the day counts when at least half the squad shows up.
 - **Progress:** 66 ticket stubs that get stamped, and your minutes for the last 7 days.
 - **Demo squad:** made-up friends, so anyone can try the squad features alone.
@@ -32,7 +33,7 @@ Gemini chooses exercises from our fixed list of 16 and writes the short intro. O
 
 - It works out the timing, so the minutes always add up.
 - It removes anything that is not in our list or does not suit what hurts.
-- It makes sure at least half of the moves train today's focus, and never the same area two days in a row.
+- It aims for at least half of the moves on today's focus (fewer if too few are safe for you), and never the same area two days in a row.
 - If Gemini is not available, a backup plan comes from the same list.
 
 The app always says where the workout came from. The code was built with help from AI tools.
@@ -74,6 +75,12 @@ Check the rules with `python -m unittest`.
 | `public/js/testmode.js` | The tools for `?test` |
 | `public/js/squad.js`, `prizes.js`, `progress.js` | The other three screens |
 | `public/js/store.js`, `ui.js` | Saved data, and shared helpers |
+
+## Credits
+
+- Fonts: Manrope, Gabarito and Bowlby One, all free under the SIL Open Font License (see `public/fonts/OFL.txt`).
+- Libraries: Flask, google-genai, supabase and python-dotenv.
+- The exercise figures, icons, stamps and fill pictures were drawn in code for this project. No templates were used.
 
 ## Known limits
 

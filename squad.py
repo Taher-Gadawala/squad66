@@ -211,9 +211,12 @@ def clean_number(value, low, high):
 def read_day(value):
     """Turn text like "2026-12-28" into a date."""
     try:
-        return date.fromisoformat(str(value))
+        day = date.fromisoformat(str(value))
     except ValueError:
+        day = None
+    if not day or not 2020 <= day.year <= 2100:
         raise SquadError("That date doesn't look right.")
+    return day
 
 
 def clean_day(value):
@@ -360,6 +363,9 @@ def claim(code, secret, data):
         raise SquadError("That prize isn't on the counter. Refresh and pick again.")
     if prize["kind"] == "mega":
         raise SquadError("That one isn't for sale. Finish 66 squad days to win it.")
+    # Already yours? Then nothing is charged. This helps if the internet dropped right after you paid.
+    if prize["kind"] == "app" and any(c["you"] and c["title"] == prize["name"] for c in now["claims"]):
+        return now
     mine = next(m for m in now["members"] if m["you"])
     if mine["tickets"] < prize["cost"]:
         raise SquadError(f"You need {prize['cost'] - mine['tickets']} more tickets for that.")

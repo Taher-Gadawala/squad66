@@ -22,14 +22,14 @@ export function applyInUse() {
   phone.dataset.paper = paper || "";
   phone.dataset.look = look;
   // The bar at the very top of the phone matches too
-  const top = { "look-water": "#0b434b", "look-gola": "#ffe9d6", "look-arcade": "#2b41d8", "look-secret": "#0b0c15" };
+  const top = { "look-lime": "#050706", "look-water": "#0b434b", "look-gola": "#ffe9d6", "look-arcade": "#2b41d8", "look-secret": "#0b0c15" };
   document.querySelector("meta[name=theme-color]").content = top[look];
 }
 
-// The look picker. Three are free, and the secret one stays hidden until it is unlocked.
+// The look picker. Four are free, and the secret one stays hidden until it is unlocked.
 export function chooseLook() {
   const { look } = store.getInUse();
-  const names = { "look-water": "Water", "look-gola": "Gola", "look-arcade": "Arcade", "look-secret": "Hologram" };
+  const names = { "look-lime": "Lime", "look-water": "Water", "look-gola": "Gola", "look-arcade": "Arcade", "look-secret": "Hologram" };
   const secretOpen = store.owns("look-secret");
   const choices = Object.entries(names).map(([id, name]) => {
     const locked = id === "look-secret" && !secretOpen;

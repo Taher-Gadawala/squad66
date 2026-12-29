@@ -3,13 +3,13 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#0b434b">
+  <meta name="theme-color" content="#050706">
   <meta name="description" content="Short home workouts you do with friends for 66 days. Earn tickets, win prizes.">
   <title>Squad66</title>
   <link rel="icon" href="/icon-192.png">
   <link rel="apple-touch-icon" href="/icon-192.png">
   <link rel="manifest" href="/manifest.json">
-  <link rel="preload" href="/fonts/gabarito.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="/fonts/manrope.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="/style.css">
 </head>
 <body>
@@ -41,13 +41,13 @@
 
   <!-- .phone is the whole app. On a laptop it is drawn as a phone screen.
        data-look and data-paper choose the colours in style.css. -->
-  <div class="phone">
+  <div class="phone" data-look="look-lime">
     <div id="app">
       <main>
         <!-- Setup: five questions, all taps -->
         <section id="setup" class="screen" hidden>
           <h1>Show up. Win tickets.</h1>
-          <p id="setupIntro" class="soft">Five quick taps and you get a workout you can do at home, right now.</p>
+          <p id="setupIntro" class="soft">Every rep moves you forward. Five quick taps and you get a workout you can do at home, right now.</p>
 
           <form id="setupForm">
             <fieldset>

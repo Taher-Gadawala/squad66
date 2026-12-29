@@ -47,6 +47,11 @@ export async function finishWorkout(title, minutes, focus) {
   await loadSquad(); // tells the squad about it, and gets the new ticket count
   if (!first || party.hidden) return;
   const view = getView();
+  if (view && !view.members.find((m) => m.you).doneToday) {
+    // No internet: the workout is saved on this phone, and the squad hears about it later
+    byId("partyLine").textContent = "Saved on your phone. Your squad and your tickets catch up when you're back online.";
+    return;
+  }
   byId("partyLine").innerHTML = view
     ? `${view.trainedToday} of ${view.members.length} in ${safe(view.name)} trained today. ${squadMessage(view)}`
     : wantsCompany || count === 1 ? "It's easier with someone. Ask one friend to join you." : "";
